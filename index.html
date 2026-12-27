@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-html-theme="soft">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231967d2'/%3E%3Cpath d='M5 13L16 6l11 7v13h-5V15H10v11H5Z M12 18h8v3h-8ZM12 23h8v3h-8Z' fill='white'/%3E%3C/svg%3E">
+<!-- HTML_THEME_CSS_START -->
+<style data-html-theme-kit>
+/* Shared page chrome; business/legend colors must keep their semantic meaning. */
+:root, :root[data-html-theme="standard"] {
+  color-scheme: light;
+  --html-theme-bg: #f5f7fa;
+  --html-theme-surface: #ffffff;
+  --html-theme-surface-alt: #eef3f9;
+  --html-theme-text: #1e293b;
+  --html-theme-muted: #596b82;
+  --html-theme-border: #d7e0eb;
+  --html-theme-accent: #1967d2;
+  --html-theme-on-accent: #ffffff;
+}
+:root[data-html-theme="soft"] {
+  color-scheme: light;
+  --html-theme-bg: #f1f3f5;
+  --html-theme-surface: #ffffff;
+  --html-theme-surface-alt: #edf1f5;
+  --html-theme-text: #243044;
+  --html-theme-muted: #667386;
+  --html-theme-border: #d7dee7;
+  --html-theme-accent: #1967d2;
+  --html-theme-on-accent: #ffffff;
+}
+:root[data-html-theme="dark"] {
+  color-scheme: dark;
+  --html-theme-bg: #111a26;
+  --html-theme-surface: #1b2839;
+  --html-theme-surface-alt: #26374b;
+  --html-theme-text: #e8eef6;
+  --html-theme-muted: #b1c1d5;
+  --html-theme-border: #42546b;
+  --html-theme-accent: #94bdff;
+  --html-theme-on-accent: #112849;
+}
+.html-theme-controls {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px;
+  flex: 0 0 auto; padding: 3px; border: 1px solid var(--html-theme-border);
+  border-radius: 9px; background: var(--html-theme-surface);
+  color: var(--html-theme-text); vertical-align: middle;
+}
+.html-theme-controls[hidden] { display: none !important; }
+.html-theme-controls button[data-html-theme-choice] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; padding: 4px 8px; margin: 0; border: 1px solid transparent;
+  border-radius: 6px; background: transparent; color: var(--html-theme-muted);
+  font: 500 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  cursor: pointer; white-space: nowrap; box-shadow: none;
+}
+.html-theme-controls button[data-html-theme-choice]:hover {
+  background: var(--html-theme-surface-alt); color: var(--html-theme-text);
+}
+.html-theme-controls button[data-html-theme-choice][aria-pressed="true"] {
+  background: var(--html-theme-surface-alt); color: var(--html-theme-accent);
+  border-color: var(--html-theme-border); font-weight: 700;
+}
+.html-theme-controls button[data-html-theme-choice]:focus-visible {
+  outline: 2px solid var(--html-theme-accent); outline-offset: 2px;
+}
+.html-theme-swatch { width: 9px; height: 9px; border: 1px solid #8796a8; border-radius: 50%; }
+[data-html-theme-choice="standard"] .html-theme-swatch { background: #fff; }
+[data-html-theme-choice="soft"] .html-theme-swatch { background: #d1d6dc; }
+[data-html-theme-choice="dark"] .html-theme-swatch { background: #24364c; }
+.html-theme-controls [data-html-theme-status] { max-width: 230px; font-size: 12px; }
+.html-theme-controls [data-html-theme-status]:empty { display: none; }
+@media (pointer: coarse) {
+  .html-theme-controls button[data-html-theme-choice] { min-height: 40px; }
+}
+@media print { .html-theme-controls { display: none; } }
+</style>
+<!-- HTML_THEME_CSS_END -->
+<!-- HTML_THEME_JS_START -->
+<script data-html-theme-kit>
+/* Inline before page scripts. No storage, SDK loading, or map reconstruction. */
+(function (global) {
+  'use strict';
+  if (global.HTMLTheme) return;
+  var styles = {standard: 'none', soft: 'saturate(0.32) brightness(1.04)', dark: 'invert(0.92) hue-rotate(180deg) saturate(0.58)'};
+  var maps = new Set();
+  var current = 'soft';
+  var failure = '';
+  var doc = global.document;
+
+  function syncControls() {
+    doc.documentElement.setAttribute('data-html-theme', current);
+    doc.querySelectorAll('[data-html-theme-choice]').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-html-theme-choice') === current));
+    });
+    doc.querySelectorAll('[data-html-theme-status]').forEach(function (status) { status.textContent = failure; });
+  }
+
+  function styleMap(map) {
+    try { map.getBaseLayer().config('cssFilter', styles[current]); }
+    catch (_) { failure = '底图主题切换失败，请重试；业务数据已保留。'; }
+  }
+
+  function setTheme(theme) {
+    if (!Object.prototype.hasOwnProperty.call(styles, theme)) return false;
+    current = theme;
+    failure = '';
+    maps.forEach(styleMap);
+    syncControls();
+    doc.dispatchEvent(new CustomEvent('htmlthemechange', {detail: {theme: current, mapStyle: styles[current]}}));
+    return !failure;
+  }
+
+  global.HTMLTheme = Object.freeze({
+    setTheme: setTheme,
+    mountMapControls: function (host) {
+      var source = doc.querySelector('[data-map-theme-controls]');
+      if (!source) return function () {};
+      var controls = source.cloneNode(true);
+      controls.removeAttribute('data-map-theme-controls');
+      controls.setAttribute('data-map-tools-theme', '');
+      controls.hidden = false;
+      host.appendChild(controls);
+      syncControls();
+      return function () { controls.remove(); };
+    },
+    bindMap: function (map) {
+      if (!map || !map.getBaseLayer()) throw new TypeError('HTMLTheme.bindMap requires a basemap');
+      maps.add(map);
+      styleMap(map);
+      syncControls();
+      return function () { maps.delete(map); };
+    },
+    unbindMap: function (map) { maps.delete(map); }
+  });
+  // Always start in soft, including sandboxed iframe/file previews without storage.
+  syncControls();
+  doc.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('button[data-html-theme-choice]');
+    if (button && button.closest('[data-html-theme-controls]')) setTheme(button.getAttribute('data-html-theme-choice'));
+  }, true); // Capture before MapTools stops clicks from reaching the map.
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', syncControls, {once: true});
+})(window);
+</script>
+<!-- HTML_THEME_JS_END -->
+<title>仓网规划决策平台</title>
+<meta name="description" content="对比仓库选址、配送线路和运输成本，支持本地导入订单 CSV 和导出方案。">
+<!-- HTML_THEME_CONTROLS_START -->
+<div class="html-theme-controls" data-html-theme-controls hidden data-map-theme-controls role="group" aria-label="页面主题">
+  <button type="button" data-html-theme-choice="soft" aria-pressed="true"><span class="html-theme-swatch" aria-hidden="true"></span>浅灰</button>
+  <button type="button" data-html-theme-choice="standard" aria-pressed="false"><span class="html-theme-swatch" aria-hidden="true"></span>标准</button>
+  <button type="button" data-html-theme-choice="dark" aria-pressed="false"><span class="html-theme-swatch" aria-hidden="true"></span>深色</button>
+  <span data-html-theme-status role="status" aria-live="polite"></span>
+</div>
+<!-- HTML_THEME_CONTROLS_END -->
+<!-- MAP_TOOLS_START -->
+<style data-map-tools-kit>
+/* Map camera/measurement controls only. Business panels keep their own owner. */
+.map-tools {
+  --map-tools-size: 36px;
+  position: absolute; top: 12px; left: 12px; z-index: 210;
+  width: var(--map-tools-size); font: 12px/1.5 system-ui, sans-serif;
+  color: var(--html-theme-text, #1e293b);
+}
+.map-tools button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--map-tools-size); height: var(--map-tools-size); min-height: 0;
+  margin: 0; padding: 0; border: 1px solid var(--html-theme-border, #d7e0eb);
+  border-radius: 9px; background: var(--html-theme-surface, #fff);
+  color: inherit; cursor: pointer; font: 600 12px/1 system-ui, sans-serif;
+  box-shadow: 0 2px 8px #15294018; touch-action: manipulation;
+}
+.map-tools button:hover { background: var(--html-theme-surface-alt, #eef3f9); }
+.map-tools .map-tools-toggle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.map-tools[data-dragging] .map-tools-toggle { cursor: grabbing; }
+.map-tools button:focus-visible { outline: 2px solid var(--html-theme-accent, #1967d2); outline-offset: 2px; }
+.map-tools button[aria-pressed="true"], .map-tools-toggle[aria-expanded="true"] {
+  color: var(--html-theme-accent, #1967d2); background: var(--html-theme-surface-alt, #eef3f9);
+}
+.map-tools button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.map-tools svg { width: 19px; height: 19px; pointer-events: none; flex-shrink: 0; }
+.map-tools-panel {
+  box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(2, var(--map-tools-size)); gap: 4px;
+  overflow-y: auto; overscroll-behavior: contain;
+  width: max-content; padding: 5px; margin-top: 6px; border-radius: 12px;
+  background: var(--html-theme-surface, #fff); border: 1px solid var(--html-theme-border, #d7e0eb);
+  box-shadow: 0 4px 18px #15294020;
+}
+.map-tools-panel button { box-shadow: none; border-color: transparent; }
+.map-tools [data-map-tools-theme] {
+  grid-column: 1 / -1; display: grid; gap: 2px; min-width: 0;
+  margin-top: 3px; padding: 5px 0 0; border: 0;
+  border-top: 1px solid var(--html-theme-border, #d7e0eb); border-radius: 0;
+}
+.map-tools [data-map-tools-theme]::before {
+  content: '底图'; padding: 0 5px 2px; font-size: 10px;
+  line-height: 1.4; color: var(--html-theme-muted, #667386);
+}
+.map-tools [data-map-tools-theme] button[data-html-theme-choice] {
+  width: 100%; height: 28px; min-height: 28px; padding: 0 7px;
+  justify-content: flex-start; gap: 6px; border-radius: 6px; font-size: 11px;
+}
+.map-tools [data-map-tools-theme] .html-theme-swatch { width: 8px; height: 8px; flex-shrink: 0; }
+.map-tools [data-map-tools-theme] [data-html-theme-status] { max-width: 76px; overflow-wrap: anywhere; font-size: 10px; }
+.map-tools [hidden] { display: none !important; }
+.map-tools-status {
+  box-sizing: border-box; margin-top: 6px; width: 190px; max-width: calc(100vw - 32px);
+  padding: 7px 9px; border-radius: 8px; background: var(--html-theme-surface, #fff);
+  border: 1px solid var(--html-theme-border, #d7e0eb); box-shadow: 0 2px 8px #15294018;
+}
+.map-tools-status:empty { display: none; }
+@media (pointer: coarse) {
+  .map-tools { --map-tools-size: 44px; }
+  .map-tools [data-map-tools-theme] button[data-html-theme-choice] { height: 40px; }
+}
+@media print { .map-tools { display: none; } }
+</style>
+<script data-map-tools-kit>
+/* Camera and distance controls. */
+(function (global) {
+  'use strict';
+  const bindings = new WeakMap();
+  let serial = 0;
+  const icons = {
+    tools: '<path d="m4 6 8-3 8 3v12l-8 3-8-3Z M12 3v18 M4 10l8 3 8-3"/>',
+    north: '<path d="m12 3 6 17-6-4-6 4Z"/><path d="M12 3v13" stroke="#e35353"/>',
+    plus: '<path d="M12 5v14 M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    ruler: '<path d="m3 15 12-12 6 6-12 12Z M12 6l3 3 M9 9l2 2 M6 12l3 3"/>',
+    clear: '<path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7"/>',
+    home: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5 M12 17v5 M2 12h5 M17 12h5"/>',
+    full: '<path d="M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5"/>'
+  };
+  function bind(map, options) {
+    if (bindings.has(map)) return bindings.get(map);
+    options = options || {};
+    const container = map.getContainer();
+    const doc = container.ownerDocument;
+    const fullscreenTarget = options.fullscreenTarget || container.closest('[data-map-workspace]') || container;
+    const root = doc.createElement('div');
+    root.className = 'map-tools'; root.setAttribute('data-map-tools', '');
+    const panel = doc.createElement('div');
+    panel.className = 'map-tools-panel'; panel.id = 'map-tools-' + (++serial);
+    panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', '地图操作'); panel.hidden = true;
+    const status = doc.createElement('div');
+    status.className = 'map-tools-status'; status.setAttribute('role', 'status'); status.hidden = true;
+    let disposed = false, expanded = false, measuring = false, ruler = null;
+    let finishTimer = null, hasMeasurement = false;
+    let drag = null, suppressClick = false;
+    const domListeners = [], mapListeners = [];
+    let unmountTheme = () => {};
+    const center = map.getCenter();
+    const initial = {center: center.toArray(), zoom: map.getZoom(), pitch: map.getPitch(), rotation: map.getBearing()};
+    function listen(target, event, handler, capture = false) {
+      target.addEventListener(event, handler, capture); domListeners.push([target, event, handler, capture]);
+    }
+    function fitPosition(left = root.offsetLeft, top = root.offsetTop) {
+      if (disposed || !container.clientWidth || !container.clientHeight) return;
+      panel.style.maxHeight = Math.max(36, container.clientHeight - toggle.offsetHeight -
+        (status.hidden ? 0 : status.offsetHeight + 6) - 22) + 'px';
+      const width = Math.max(toggle.offsetWidth, panel.hidden ? 0 : panel.offsetWidth, status.hidden ? 0 : status.offsetWidth);
+      const height = root.offsetHeight;
+      const maxLeft = Math.max(0, container.clientWidth - width - 8);
+      const maxTop = Math.max(0, container.clientHeight - height - 8);
+      root.style.left = Math.min(maxLeft, Math.max(Math.min(8, maxLeft), left)) + 'px';
+      root.style.top = Math.min(maxTop, Math.max(Math.min(8, maxTop), top)) + 'px';
+      root.style.right = 'auto'; root.style.bottom = 'auto';
+    }
+    function tell(message) { status.textContent = message; status.hidden = !expanded || !message; fitPosition(); }
+    function button(action, label, icon, handler) {
+      const b = doc.createElement('button'); b.type = 'button'; b.title = label;
+      b.setAttribute('aria-label', label); b.setAttribute('data-map-tool', action);
+      if (icon) b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[icon] + '</svg>';
+      else b.textContent = '3D';
+      listen(b, 'click', handler); return b;
+    }
+    function stopMeasure(clear) {
+      clearTimeout(finishTimer); measuring = false;
+      if (ruler) { ruler.disable(); if (clear) ruler.clear(); }
+      if (clear) hasMeasurement = false;
+      sync();
+    }
+    function setExpanded(value) {
+      expanded = value; panel.hidden = !value; toggle.setAttribute('aria-expanded', String(value));
+      toggle.setAttribute('aria-label', value ? '收起地图工具' : '展开地图工具');
+      toggle.title = (value ? '收起地图工具' : '展开地图工具') + '（拖动可换位置）';
+      if (!value) { stopMeasure(false); tell(''); }
+      else status.hidden = !status.textContent;
+      fitPosition();
+    }
+    const toggle = button('toggle', '展开地图工具', 'tools', event => {
+      if (suppressClick && event.detail !== 0) { suppressClick = false; event.preventDefault(); return; }
+      suppressClick = false; setExpanded(!expanded);
+    });
+    toggle.title = '展开地图工具（拖动可换位置）';
+    toggle.className = 'map-tools-toggle'; toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', panel.id);
+    const north = button('north', '指南针 · 恢复正北', 'north', () => map.setBearing(0));
+    const mode = button('pitch', '切换为 3D 视图', null, () => { map.setPitch(map.getPitch() > 0 ? 0 : (options.pitch || 45)); sync(); });
+    const plus = button('zoom-in', '放大地图', 'plus', () => map.zoomIn());
+    const minus = button('zoom-out', '缩小地图', 'minus', () => map.zoomOut());
+    const measure = button('measure', '测距', 'ruler', () => {
+      if (measuring) { stopMeasure(false); tell('已退出测距，已完成的测距线保留。'); return; }
+      try {
+        if (!ruler) {
+          ruler = new maptalks.DistanceTool({once: true, language:'zh-CN', zIndex: 50});
+          ruler.on('drawend', measurementEnd);
+          ruler.addTo(map);
+        } else ruler.enable();
+        measuring = true; hasMeasurement = true;
+        sync(); tell('点选测距，双击结束；Esc 退出。测量为折线距离。');
+      } catch (_) { stopMeasure(false); tell('测距工具暂不可用。'); }
+    });
+    function measurementEnd() {
+      // Let the final map click finish before business click handlers become active again.
+      finishTimer = setTimeout(() => {
+        if (disposed) return;
+        stopMeasure(false); tell('测距完成。可再次测距，或清除测距线。');
+      }, 0);
+    }
+    const clear = button('clear-measure', '清除测距线', 'clear', () => { stopMeasure(true); tell('已清除测距线。'); });
+    const home = button('home', '回到初始视图', 'home', () => {
+      map.setCenterAndZoom(initial.center, initial.zoom); map.setBearing(initial.rotation); map.setPitch(initial.pitch); sync();
+    });
+    const full = button('fullscreen', '全屏地图', 'full', () => {
+      try {
+        const request = doc.fullscreenElement === fullscreenTarget ? doc.exitFullscreen() : fullscreenTarget.requestFullscreen();
+        Promise.resolve(request).catch(() => { if (!disposed) tell('当前窗口无法全屏，请在独立页面中打开。'); });
+      } catch (_) { tell('当前窗口无法全屏，请在独立页面中打开。'); }
+    });
+    full.disabled = !fullscreenTarget.requestFullscreen || doc.fullscreenEnabled === false;
+    if (full.disabled) { full.title = '当前窗口不支持全屏'; full.setAttribute('aria-label', full.title); }
+    function sync() {
+      if (disposed) return;
+      const rotation = map.getBearing();
+      north.firstElementChild.style.transform = 'rotate(' + (-rotation) + 'deg)';
+      north.title = '指南针 · 当前旋转 ' + Math.round(rotation) + '°，点击恢复正北';
+      const flat = map.getPitch() === 0;
+      mode.textContent = flat ? '3D' : '2D'; mode.title = flat ? '切换为 3D 视图' : '切换为 2D 视图';
+      mode.setAttribute('aria-label', mode.title); mode.disabled = options.viewMode === '2D';
+      if (mode.disabled) { mode.title = '此地图仅支持 2D 视图'; mode.setAttribute('aria-label', mode.title); }
+      const range = [map.getMinZoom(), map.getMaxZoom()], zoom = map.getZoom();
+      plus.disabled = zoom >= range[1]; minus.disabled = zoom <= range[0];
+      measure.setAttribute('aria-pressed', String(measuring));
+      measure.title = measuring ? '退出测距' : '测距';
+      measure.setAttribute('aria-label', measure.title); clear.disabled = !hasMeasurement;
+      full.setAttribute('aria-pressed', String(doc.fullscreenElement === fullscreenTarget));
+      if (!full.disabled) { full.title = doc.fullscreenElement === fullscreenTarget ? '退出全屏' : '全屏地图'; full.setAttribute('aria-label', full.title); }
+    }
+    panel.append(north, mode, plus, minus, measure, clear, home, full); root.append(toggle, panel, status);
+    if (global.HTMLTheme && global.HTMLTheme.mountMapControls) {
+      unmountTheme = global.HTMLTheme.mountMapControls(panel);
+    }
+    listen(toggle, 'pointerdown', event => {
+      if (drag || event.button !== 0 || event.isPrimary === false) return;
+      suppressClick = false;
+      const bounds = container.getBoundingClientRect();
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, left:root.offsetLeft, top:root.offsetTop,
+        scaleX:bounds.width / container.clientWidth || 1, scaleY:bounds.height / container.clientHeight || 1, moved:false};
+      if (toggle.setPointerCapture) toggle.setPointerCapture(event.pointerId);
+    });
+    listen(doc, 'pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      drag.moved = true; root.setAttribute('data-dragging', 'true');
+      event.preventDefault(); event.stopPropagation();
+      fitPosition(drag.left + dx / drag.scaleX, drag.top + dy / drag.scaleY);
+    }, true);
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      const previous = drag; drag = null;
+      suppressClick = previous.moved; root.removeAttribute('data-dragging');
+      if (previous.moved) { event.preventDefault(); event.stopPropagation(); }
+      if (toggle.hasPointerCapture && toggle.hasPointerCapture(previous.id)) toggle.releasePointerCapture(previous.id);
+    }
+    listen(doc, 'pointerup', endDrag, true);
+    listen(doc, 'pointercancel', endDrag, true);
+    listen(toggle, 'lostpointercapture', endDrag);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick', 'wheel', 'contextmenu']
+      .forEach(event => listen(root, event, e => e.stopPropagation()));
+    listen(doc, 'pointerdown', e => { if (expanded && !measuring && !root.contains(e.target)) setExpanded(false); });
+    listen(root, 'keydown', e => {
+      if (e.key !== 'Escape') e.stopPropagation();
+    });
+    listen(doc, 'keydown', e => {
+      if (e.key === 'Escape' && expanded) { e.preventDefault(); setExpanded(false); tell('已退出测距。'); toggle.focus(); }
+    });
+    listen(doc, 'fullscreenchange', () => { sync(); map.checkSize(); fitPosition(); });
+    if (global.addEventListener) listen(global, 'resize', () => fitPosition());
+    ['zoomend', 'rotate', 'pitch'].forEach(event => { map.on(event, sync); mapListeners.push([event, sync]); });
+    container.appendChild(root); sync(); fitPosition();
+    const resizeObserver = global.ResizeObserver ? new global.ResizeObserver(() => fitPosition()) : null;
+    if (resizeObserver) resizeObserver.observe(container);
+    const api = {
+      isMeasuring: () => measuring,
+      destroy: () => {
+        if (disposed) return;
+        stopMeasure(true); disposed = true;
+        if (drag && toggle.hasPointerCapture && toggle.hasPointerCapture(drag.id)) toggle.releasePointerCapture(drag.id);
+        drag = null;
+        if (resizeObserver) resizeObserver.disconnect();
+        if (ruler) { ruler.off('drawend', measurementEnd); ruler.remove(); }
+        domListeners.forEach(([target, event, handler, capture]) => target.removeEventListener(event, handler, capture));
+        mapListeners.forEach(([event, handler]) => map.off(event, handler));
+        unmountTheme(); root.remove(); bindings.delete(map);
+      }
+    };
+    bindings.set(map, api); return api;
+  }
+  global.MapTools = {
+    bind,
+    unbind: map => { const binding = bindings.get(map); if (binding) binding.destroy(); },
+    isMeasuring: map => { const binding = bindings.get(map); return !!binding && binding.isMeasuring(); }
+  };
+})(window);
+</script>
+<!-- MAP_TOOLS_END -->
+<style>
+  html, body { margin:0; padding:0; height:100%; }
+  body { background:var(--html-theme-bg); color:var(--html-theme-text);
+         font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-size:14px; }
+  #app { display:flex; flex-direction:column; min-height:100dvh; height:100dvh; }
+  header.topbar { flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:8px 14px;
+    background:var(--html-theme-surface); border-bottom:1px solid var(--html-theme-border); flex-wrap:wrap; }
+  header.topbar h1 { font-size:16px; margin:0; font-weight:600; }
+  header.topbar .scope { color:var(--html-theme-muted); font-size:12px; }
+  header.topbar .spacer { flex:1; }
+  button, input, select { background:var(--html-theme-surface-alt); color:var(--html-theme-text);
+    border:1px solid var(--html-theme-border); border-radius:6px; padding:4px 8px; font-size:13px; cursor:pointer; }
+  input[type=number], input[type=text] { cursor:text; width:76px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--html-theme-accent); }
+  main[data-map-workspace] { flex:1 1 auto; position:relative; min-height:0; display:flex; }
+  #map { flex:1 1 auto; min-width:0; min-height:0; }
+  aside#map-summary { flex:0 0 360px; max-width:88vw; overflow-y:auto; padding:10px 12px 24px;
+    background:var(--html-theme-surface); border-left:1px solid var(--html-theme-border); }
+  aside#map-summary[hidden] { display:none; }
+  button[data-map-summary-toggle] { position:absolute; top:10px; right:10px; z-index:120; }
+  aside#map-summary h2 { font-size:13px; margin:14px 0 6px; color:var(--html-theme-muted);
+    border-bottom:1px solid var(--html-theme-border); padding-bottom:4px; }
+  .sum-item { padding:6px 4px; border-bottom:1px dashed var(--html-theme-border); font-size:13px; }
+  .sum-item label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .cnt { color:var(--html-theme-muted); font-size:12px; margin-top:2px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex:0 0 auto; }
+  .sq { display:inline-block; width:12px; height:12px; flex:0 0 auto; transform:rotate(45deg); }
+  .muted { color:var(--html-theme-muted); }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; padding:6px 4px; }
+  .filters button.on { background:var(--html-theme-accent); color:var(--html-theme-on-accent); border-color:var(--html-theme-accent); }
+  table.cost { width:100%; border-collapse:collapse; font-size:12px; }
+  table.cost th, table.cost td { border-bottom:1px solid var(--html-theme-border); padding:4px 3px; text-align:right; }
+  table.cost th:first-child, table.cost td:first-child { text-align:left; }
+  table.cost tr.best td { color:var(--html-theme-accent); font-weight:600; }
+  .note { font-size:12px; line-height:1.6; color:var(--html-theme-muted); padding:4px; }
+  .concl { font-size:13px; line-height:1.7; padding:6px 4px; }
+  .concl b { color:var(--html-theme-accent); }
+  .badge { display:inline-block; font-size:11px; border-radius:4px; padding:1px 6px; margin-left:6px;
+    background:var(--html-theme-surface-alt); border:1px solid var(--html-theme-border); color:var(--html-theme-muted); }
+  .badge.warn { color:#b26a00; border-color:#b26a00; }
+  .badge.demo { color:#8e44ad; border-color:#8e44ad; }
+  .pgrid { display:grid; grid-template-columns:1fr 86px; gap:4px 8px; align-items:center; padding:4px; }
+  .pgrid label { font-size:12px; color:var(--html-theme-muted); cursor:default; }
+  .pgrid input, .pgrid select { width:100%; box-sizing:border-box; font-size:12px; padding:3px 5px; }
+  details { padding:2px 4px; }
+  details summary { cursor:pointer; font-size:12px; color:var(--html-theme-muted); }
+  #detail { position:absolute; left:12px; bottom:12px; z-index:130; max-width:360px; max-height:52%;
+    overflow-y:auto; background:var(--html-theme-surface); border:1px solid var(--html-theme-border);
+    border-radius:8px; padding:10px 12px; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+  #detail[hidden] { display:none; }
+  #detail h3 { margin:0 0 6px; font-size:14px; }
+  #detail .row { display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:2px 0; }
+  #detail .close { position:absolute; top:6px; right:8px; padding:1px 7px; }
+  #loading, #fatal { position:absolute; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+    background:var(--html-theme-bg); flex-direction:column; gap:10px; text-align:center; padding:20px; }
+  #fatal { display:none; color:#c0392b; }
+  .spin { width:26px; height:26px; border:3px solid var(--html-theme-border); border-top-color:var(--html-theme-accent);
+    border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  #map { position:relative; isolation:isolate; overflow:hidden; background:var(--html-theme-surface-alt); }
+  .map-credit { position:absolute; z-index:6; right:0; bottom:0; padding:2px 6px; font-size:11px;
+    color:#34495e; background:rgba(255,255,255,.92); }
+  .map-credit a { color:#145580; }
+  #detail { bottom:26px; }
+  #tile-notice { position:absolute; right:12px; bottom:30px; z-index:5; pointer-events:none;
+    padding:6px 10px; background:var(--html-theme-surface); font-size:12px; border-radius:6px; }
+  #tile-notice[hidden] { display:none; }
+  .upzone { border:1px dashed var(--html-theme-border); border-radius:6px; padding:8px; text-align:center; font-size:12px;
+    color:var(--html-theme-muted); cursor:pointer; }
+  .upzone.drag { border-color:var(--html-theme-accent); color:var(--html-theme-accent); }
+  @media (max-width:760px) {
+    aside#map-summary { position:absolute; right:0; top:0; bottom:0; z-index:110; flex-basis:300px; }
+    #detail { max-width:70vw; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1>仓网规划决策平台</h1>
+    <span class="scope" id="scope-line">加载中…</span>
+    <span class="badge demo" id="demo-badge">演示数据</span>
+    <span class="badge warn" id="fuel-badge">油价待确认</span>
+    <span class="spacer"></span>
+    <button id="btn-recalc" type="button">重算方案</button>
+    <button id="btn-export" type="button">导出结果 CSV</button>
+    <button id="btn-reset" type="button">重置</button>
+  </header>
+  <main data-map-workspace>
+    <div id="map" data-map-primary></div>
+    <button type="button" data-map-summary-toggle aria-controls="map-summary" aria-expanded="true">收起汇总区</button>
+    <aside id="map-summary" data-map-summary data-map-persistent-info>
+
+      <section data-summary-group="data-layers">
+        <h2>① 数据上传与解析</h2>
+        <div class="sum-item" data-summary-item data-info-key="data:upload">
+          <div class="upzone" id="upzone" role="button" tabindex="0">点击或拖入订单 CSV（浏览器本地计算）<br>
+            <span class="muted">必填：order_id / ship_to_addr / volume_m3 / weight_kg / order_time / origin_wh_id / lng / lat（高德坐标）</span></div>
+          <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+          <div class="filters">
+            <button type="button" id="btn-template">下载标准模板</button>
+            <button type="button" id="btn-demo">恢复演示数据</button>
+          </div>
+          <div class="cnt" id="upload-status">当前：演示数据（34 客户 · 34 演示订单 · 96 件/日 · 100 m³）</div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="data:quality">
+          <div style="font-weight:600">数据质量</div>
+          <div class="note" id="quality-note"></div>
+          <details><summary>异常单清单</summary><div class="note" id="exception-list">无</div></details>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="layer:points" data-map-legend>
+          <label><input type="checkbox" id="tg-points" checked aria-checked="true">
+            <span class="dot" style="background:#2f7ed8"></span>配送点位（同址合并 · 按片区分色）</label>
+          <div class="cnt" id="cnt-points">初始化中</div>
+          <div class="cnt"><span class="dot" style="background:#2f7ed8"></span>经开/肥西
+            <span class="dot" style="background:#e67e22"></span>滨湖
+            <span class="dot" style="background:#8e44ad"></span>市区北
+            <span class="dot" style="background:#16a085"></span>紫蓬</div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="layer:wh" data-map-legend>
+          <label><input type="checkbox" id="tg-wh" checked aria-checked="true">
+            <span class="sq" style="background:#c0392b"></span>现有仓 + 候选仓</label>
+          <div class="cnt" id="cnt-wh">初始化中</div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="layer:routes" data-map-legend>
+          <label><input type="checkbox" id="tg-routes" checked aria-checked="true">
+            <span style="display:inline-block;width:14px;height:3px;background:#0a8f4d"></span>路线分拆（按车分色连线）</label>
+          <div class="cnt" id="cnt-routes">初始化中</div>
+          <div class="note">连线为点位顺序示意；里程与时长全部取自高德驾车实测矩阵（估算段已标注）。</div>
+        </div>
+      </section>
+
+      <section data-summary-group="business-strategy">
+        <h2>② 参数配置（改动即重算）</h2>
+        <div class="sum-item" data-summary-item data-info-key="params:fleet">
+          <div class="pgrid" id="param-grid"></div>
+          <div class="note" id="param-note"></div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="params:site">
+          <div style="font-weight:600">选址设置</div>
+          <div class="pgrid">
+            <label>最多新增仓数 K</label><select id="p-maxk"><option>1</option><option>2</option><option selected>3</option></select>
+            <label>候选来源</label><select id="p-candsrc"><option value="auto" selected>聚类推荐+物流园</option><option value="manual">仅地图点选</option></select>
+          </div>
+          <div class="filters">
+            <button type="button" id="btn-pick">地图点选候选仓</button>
+            <button type="button" id="btn-clearpick">清除点选</button>
+          </div>
+          <div class="cnt" id="pick-status">点选模式关闭。开启后在地图空白处点击添加候选仓。</div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="strategy:baseline">
+          <div style="font-weight:600">现状基线（双轨）</div>
+          <div class="note" id="baseline-note"></div>
+        </div>
+      </section>
+
+      <section data-summary-group="output-results">
+        <h2>③ 决策反馈（四项必答）</h2>
+        <div class="sum-item" data-summary-item data-info-key="result:f1">
+          <div style="font-weight:600">反馈1 · 是否需要新开前置仓</div>
+          <div class="concl" id="f1"></div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="result:f2">
+          <div style="font-weight:600">反馈2 · 前置仓的位置</div>
+          <div class="concl" id="f2"></div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="result:f3">
+          <div style="font-weight:600">反馈3 · 开仓前后运输成本对比</div>
+          <table class="cost" id="cmp-table">
+            <thead><tr><th>口径</th><th>不开仓</th><th>开仓后</th></tr></thead><tbody></tbody>
+          </table>
+          <div class="note" id="cmp-note"></div>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="result:f4">
+          <div style="font-weight:600">反馈4 · 车辆配置与路线分拆</div>
+          <div class="concl" id="f4"></div>
+          <details open><summary>逐车/逐趟路线表（点击行地图高亮）</summary>
+            <table class="cost" id="route-table">
+              <thead><tr><th>车·趟</th><th>站</th><th>m³</th><th>km</th><th>min</th><th>余量</th><th>¥</th></tr></thead><tbody></tbody>
+            </table>
+          </details>
+          <details><summary>无法覆盖点位与建议</summary><div class="note" id="uncovered-list">无</div></details>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="result:combos">
+          <div style="font-weight:600">组合枚举结果（运输成本）</div>
+          <table class="cost" id="combo-table">
+            <thead><tr><th>组合</th><th>车</th><th>km</th><th>元/日</th><th>口径</th></tr></thead><tbody></tbody>
+          </table>
+        </div>
+        <div class="sum-item" data-summary-item data-info-key="result:caveats">
+          <div style="font-weight:600">口径与假设声明</div>
+          <div class="note" id="caveats"></div>
+        </div>
+      </section>
+    </aside>
+    <div id="detail" hidden></div>
+    <div id="loading"><div class="spin"></div><div>地图与决策引擎加载中…</div></div>
+    <div id="fatal"><div style="font-size:15px;font-weight:600">地图初始化失败</div><div id="fatal-msg" class="muted"></div>
+      <button type="button" onclick="location.reload()">重新加载</button></div>
+  </main>
+</div>
+<script src="./vendor/maptalks-1.13.0.min.js"></script>
+<script src="./vendor/gcoord-1.0.8.min.js"></script>
+<script>
+/* ==== 业务数据（541段高德实测驾车矩阵 + 演示订单 + 候选仓，生成时内嵌） ==== */
+const DATA = {"matrix":{"117.222525,31.723825|117.188931,31.723114":[5731,700],"117.228556,31.75039|117.222525,31.723825":[5020,701],"117.222525,31.723825|117.18099,31.73666":[8378,755],"117.222525,31.723825|117.224323,31.750839":[4952,725],"117.177453,31.697003|117.222525,31.723825":[6993,902],"117.330139,31.734559|117.222525,31.723825":[11720,957],"117.154567,31.728141|117.222525,31.723825":[8808,793],"117.222525,31.723825|117.329262,31.739293":[12207,853],"117.205484,31.741178|117.222525,31.723825":[3454,555],"117.222525,31.723825|117.17136,31.717822":[8166,1035],"117.18099,31.73666|117.170293,31.745298":[2789,585],"117.239721,31.745008|117.233642,31.743595":[1816,364],"117.289054,31.739214|117.289068,31.742499":[1745,424],"117.188931,31.723114|117.213725,31.729775":[4298,651],"117.18439,31.826712|117.222525,31.723825":[17839,1444],"117.170293,31.745298|117.033147,31.755573":[16856,1668],"117.222525,31.723825|117.289054,31.739214":[8563,801],"117.228556,31.75039|117.224323,31.750839":[1477,350],"117.234467,31.746412|117.233721,31.750376":[783,214],"117.213725,31.729775|117.222525,31.723825":[1647,237],"117.289068,31.742499|117.314049,31.739844":[2568,479],"117.205484,31.741178|117.18099,31.73666":[4349,576],"117.233642,31.743595|117.234467,31.746412":[982,219],"117.233721,31.750376|117.228556,31.75039":[2184,454],"117.224323,31.750839|117.210387,31.737998":[2809,489],"117.258839,31.741711|117.239721,31.745008":[2774,404],"117.154567,31.728141|117.17136,31.717822":[3816,796],"117.222525,31.723825|117.239249,31.739911":[3744,531],"117.239249,31.739911|117.258839,31.741711":[3218,462],"117.031512,31.755008|117.078326,31.729038":[8799,956],"117.228556,31.75039|117.233721,31.750376":[1610,368],"117.289054,31.739214|117.314049,31.739844":[3674,690],"117.224323,31.750839|117.228556,31.75039":[1861,357],"117.18099,31.73666|117.17136,31.717822":[3471,793],"117.234467,31.746412|117.233642,31.743595":[1174,253],"117.210387,31.737998|117.205484,31.741178":[2112,399],"117.201564,31.831947|117.18439,31.826712":[3286,511],"117.250297,31.829581|117.201564,31.831947":[6684,902],"117.314049,31.739844|117.326375,31.734384":[1685,444],"117.222525,31.723825|117.213725,31.729775":[3027,462],"117.213725,31.729775|117.210387,31.737998":[2326,414],"117.177453,31.697003|117.188931,31.723114":[5389,878],"117.330139,31.734559|117.329262,31.739293":[1441,288],"117.033147,31.755573|117.031512,31.755008":[427,135],"117.239721,31.745008|117.239249,31.739911":[739,186],"117.154567,31.728141|117.170293,31.745298":[3313,572],"117.170293,31.745298|117.18099,31.73666":[2516,582],"117.18439,31.826712|117.033147,31.755573":[22206,2140],"117.233642,31.743595|117.239721,31.745008":[1615,403],"117.188931,31.723114|117.222525,31.723825":[5724,847],"117.326375,31.734384|117.330139,31.734559":[656,183],"117.264724,31.828784|117.250297,31.829581":[1627,379],"117.289068,31.742499|117.289054,31.739214":[1454,440],"117.205484,31.741178|117.224323,31.750839":[4428,768],"117.17136,31.717822|117.177453,31.697003":[4222,763],"117.258839,31.741711|117.289068,31.742499":[3587,715],"117.329262,31.739293|117.264724,31.828784":[19069,1261],"117.233721,31.750376|117.234467,31.746412":[786,230],"117.078326,31.729038|117.154567,31.728141":[8237,966],"117.197629,31.73486|117.224323,31.750839":[5201,810],"117.197629,31.73486|117.228556,31.75039":[5436,814],"117.222525,31.723825|117.18439,31.826712":[22029,1659],"117.317083,31.738525|117.213725,31.729775":[12248,965],"117.317083,31.738525|117.289068,31.742499":[3136,631],"117.197629,31.73486|117.239721,31.745008":[6927,945],"117.317083,31.738525|117.170293,31.745298":[17221,1227],"117.317083,31.738525|117.17136,31.717822":[17383,1520],"117.197629,31.73486|117.330139,31.734559":[17379,1368],"117.197629,31.73486|117.201564,31.831947":[15054,1170],"117.222525,31.723825|117.326375,31.734384":[11207,771],"117.222525,31.723825|117.250297,31.829581":[17718,1291],"117.197629,31.73486|117.188931,31.723114":[5226,732],"117.317083,31.738525|117.078326,31.729038":[30545,2005],"117.197629,31.73486|117.264724,31.828784":[13290,811],"121.060055,31.003755|117.197629,31.73486":[464683,18645],"117.222525,31.723825|117.258839,31.741711":[5544,591],"117.197629,31.73486|117.289068,31.742499":[10957,1443],"117.222525,31.723825|117.228556,31.75039":[5180,767],"117.197629,31.73486|117.258839,31.741711":[7961,1013],"117.197629,31.73486|117.18099,31.73666":[3887,455],"117.317083,31.738525|117.177453,31.697003":[18178,1426],"117.317083,31.738525|117.031512,31.755008":[31500,2104],"117.197629,31.73486|117.078326,31.729038":[13206,1208],"117.197629,31.73486|117.239249,31.739911":[6095,848],"117.317083,31.738525|117.239249,31.739911":[11094,955],"117.222525,31.723825|117.033147,31.755573":[22298,1660],"117.317083,31.738525|117.18439,31.826712":[22714,1532],"117.317083,31.738525|117.314049,31.739844":[603,175],"117.222525,31.723825|117.239721,31.745008":[4622,601],"117.317083,31.738525|117.188931,31.723114":[14948,1201],"117.222525,31.723825|117.289068,31.742499":[7867,811],"117.317083,31.738525|117.330139,31.734559":[1687,411],"117.197629,31.73486|117.18439,31.826712":[17540,1363],"117.222525,31.723825|117.233642,31.743595":[3167,554],"117.222525,31.723825|117.201564,31.831947":[19543,1373],"117.317083,31.738525|117.233721,31.750376":[10340,1232],"117.197629,31.73486|117.250297,31.829581":[14727,961],"117.317083,31.738525|117.033147,31.755573":[31515,2121],"117.222525,31.723825|117.170293,31.745298":[8004,764],"117.317083,31.738525|117.210387,31.737998":[14843,1199],"117.317083,31.738525|117.329262,31.739293":[1631,297],"117.222525,31.723825|117.177453,31.697003":[8961,996],"117.197629,31.73486|117.205484,31.741178":[3335,518],"117.317083,31.738525|117.234467,31.746412":[12850,1054],"117.222525,31.723825|117.234467,31.746412":[3699,582],"117.317083,31.738525|117.233642,31.743595":[12318,1075],"117.222525,31.723825|117.154567,31.728141":[10233,922],"117.197629,31.73486|117.170293,31.745298":[3513,474],"117.317083,31.738525|117.239721,31.745008":[11972,1041],"117.197629,31.73486|117.329262,31.739293":[17824,1362],"117.317083,31.738525|117.289054,31.739214":[3185,655],"117.197629,31.73486|117.17136,31.717822":[6268,921],"117.317083,31.738525|117.258839,31.741711":[5896,973],"117.222525,31.723825|117.264724,31.828784":[17781,1095],"117.197629,31.73486|117.233642,31.743595":[5464,800],"117.222525,31.723825|117.210387,31.737998":[4871,685],"117.197629,31.73486|117.234467,31.746412":[5996,807],"117.222525,31.723825|117.314049,31.739844":[11741,864],"117.317083,31.738525|117.201564,31.831947":[20921,1361],"117.317083,31.738525|117.250297,31.829581":[15850,1205],"121.060055,31.003755|117.222525,31.723825":[467092,18555],"117.197629,31.73486|117.213725,31.729775":[4060,542],"117.222525,31.723825|117.078326,31.729038":[21328,1504],"117.197629,31.73486|117.210387,31.737998":[3934,639],"117.317083,31.738525|117.264724,31.828784":[15750,1095],"117.197629,31.73486|117.314049,31.739844":[17358,1338],"117.222525,31.723825|117.031512,31.755008":[22283,1661],"117.317083,31.738525|117.326375,31.734384":[1405,362],"117.222525,31.723825|117.233721,31.750376":[4290,692],"117.222525,31.723825|117.330139,31.734559":[11762,900],"117.317083,31.738525|117.205484,31.741178":[15635,1200],"117.317083,31.738525|117.18099,31.73666":[17595,1221],"117.317083,31.738525|117.224323,31.750839":[11143,1328],"117.197629,31.73486|117.031512,31.755008":[17794,1365],"117.197629,31.73486|117.326375,31.734384":[16824,1251],"117.197629,31.73486|117.289054,31.739214":[11708,1564],"117.222525,31.723825|117.205484,31.741178":[5424,754],"117.197629,31.73486|117.177453,31.697003":[9032,1106],"117.317083,31.738525|117.154567,31.728141":[19450,1360],"117.197629,31.73486|117.154567,31.728141":[5742,574],"117.197629,31.73486|117.033147,31.755573":[17809,1350],"117.197629,31.73486|117.233721,31.750376":[6292,930],"117.317083,31.738525|117.228556,31.75039":[11371,1320],"117.18439,31.826712|117.170293,31.745298":[13212,1471],"117.031512,31.755008|117.210387,31.737998":[21704,1786],"117.170293,31.745298|117.224323,31.750839":[7722,1164],"117.250297,31.829581|117.228556,31.75039":[11373,1161],"117.188931,31.723114|117.228556,31.75039":[7233,1013],"117.239721,31.745008|117.314049,31.739844":[7444,1148],"117.213725,31.729775|117.239721,31.745008":[4855,726],"117.154567,31.728141|117.205484,31.741178":[7883,988],"117.031512,31.755008|117.314049,31.739844":[32508,2239],"117.170293,31.745298|117.289054,31.739214":[15538,1491],"117.154567,31.728141|117.329262,31.739293":[20747,1528],"117.18439,31.826712|117.18099,31.73666":[14843,1742],"117.177453,31.697003|117.264724,31.828784":[18737,1454],"117.188931,31.723114|117.239721,31.745008":[9236,1029],"117.201564,31.831947|117.078326,31.729038":[20640,1659],"117.18099,31.73666|117.213725,31.729775":[5555,648],"117.264724,31.828784|117.233642,31.743595":[13368,1219],"117.250297,31.829581|117.177453,31.697003":[20728,1642],"117.031512,31.755008|117.233642,31.743595":[23939,1909],"117.233721,31.750376|117.314049,31.739844":[9719,1128],"117.033147,31.755573|117.329262,31.739293":[32369,2101],"117.154567,31.728141|117.228556,31.75039":[9522,1228],"117.18439,31.826712|117.233721,31.750376":[12848,1885],"117.033147,31.755573|117.258839,31.741711":[25706,1848],"117.264724,31.828784|117.224323,31.750839":[11501,1011],"117.201564,31.831947|117.213725,31.729775":[17075,1492],"117.234467,31.746412|117.314049,31.739844":[8343,1287],"117.289068,31.742499|117.330139,31.734559":[4505,847],"117.201564,31.831947|117.233642,31.743595":[15505,1607],"117.224323,31.750839|117.289054,31.739214":[10171,1327],"117.239721,31.745008|117.289054,31.739214":[6266,1034],"117.239249,31.739911|117.314049,31.739844":[11692,989],"117.18099,31.73666|117.234467,31.746412":[7316,967],"117.154567,31.728141|117.213725,31.729775":[8119,849],"117.264724,31.828784|117.228556,31.75039":[11736,1039],"117.177453,31.697003|117.154567,31.728141":[5099,868],"117.233642,31.743595|117.239249,31.739911":[2174,436],"117.201564,31.831947|117.314049,31.739844":[20673,1573],"117.264724,31.828784|117.326375,31.734384":[16007,1307],"117.201564,31.831947|117.228556,31.75039":[14903,1435],"117.177453,31.697003|117.329262,31.739293":[18935,1516],"117.224323,31.750839|117.289068,31.742499":[9161,1153],"117.18439,31.826712|117.205484,31.741178":[13451,1494],"117.18439,31.826712|117.213725,31.729775":[17150,1619],"117.177453,31.697003|117.239721,31.745008":[11350,1204],"117.213725,31.729775|117.329262,31.739293":[13586,1029],"117.188931,31.723114|117.314049,31.739844":[16355,1283],"117.177453,31.697003|117.18099,31.73666":[5276,857],"117.154567,31.728141|117.326375,31.734384":[19747,1417],"117.233642,31.743595|117.314049,31.739844":[8584,1370],"117.18099,31.73666|117.289068,31.742499":[13843,1254],"117.154567,31.728141|117.330139,31.734559":[20302,1515],"117.330139,31.734559|117.258839,31.741711":[7304,1300],"117.18099,31.73666|117.233721,31.750376":[8265,1054],"117.170293,31.745298|117.17136,31.717822":[5825,992],"117.17136,31.717822|117.233642,31.743595":[8606,1216],"117.031512,31.755008|117.154567,31.728141":[14970,1587],"117.329262,31.739293|117.314049,31.739844":[3145,515],"117.250297,31.829581|117.314049,31.739844":[15753,1364],"117.213725,31.729775|117.289054,31.739214":[9942,1030],"117.228556,31.75039|117.234467,31.746412":[1583,279],"117.224323,31.750839|117.330139,31.734559":[14311,1233],"117.201564,31.831947|117.258839,31.741711":[17857,1335],"117.233642,31.743595|117.329262,31.739293":[12244,1250],"117.18099,31.73666|117.326375,31.734384":[17183,1215],"117.233642,31.743595|117.289068,31.742499":[8770,1105],"117.329262,31.739293|117.326375,31.734384":[2040,373],"117.170293,31.745298|117.239249,31.739911":[10719,1112],"117.17136,31.717822|117.224323,31.750839":[9253,1111],"117.239249,31.739911|117.289054,31.739214":[8514,1005],"117.233721,31.750376|117.289054,31.739214":[8607,1133],"117.170293,31.745298|117.234467,31.746412":[8786,1261],"117.078326,31.729038|117.234467,31.746412":[22767,1757],"117.224323,31.750839|117.258839,31.741711":[4606,674],"117.234467,31.746412|117.289068,31.742499":[6414,1032],"117.201564,31.831947|117.031512,31.755008":[24399,2097],"117.250297,31.829581|117.289068,31.742499":[13172,1306],"117.250297,31.829581|117.213725,31.729775":[16035,1222],"117.201564,31.831947|117.289068,31.742499":[17971,1571],"117.239721,31.745008|117.329262,31.739293":[12657,1075],"117.033147,31.755573|117.239721,31.745008":[24784,1797],"117.213725,31.729775|117.289068,31.742499":[9246,958],"117.177453,31.697003|117.330139,31.734559":[18490,1501],"117.031512,31.755008|117.234467,31.746412":[24471,1917],"117.234467,31.746412|117.239249,31.739911":[1638,299],"117.264724,31.828784|117.330139,31.734559":[15566,1384],"117.228556,31.75039|117.258839,31.741711":[4854,662],"117.033147,31.755573|117.234467,31.746412":[23866,1771],"117.234467,31.746412|117.258839,31.741711":[3455,572],"117.188931,31.723114|117.289068,31.742499":[12481,1263],"117.154567,31.728141|117.289054,31.739214":[17103,1533],"117.188931,31.723114|117.326375,31.734384":[15821,1232],"117.250297,31.829581|117.258839,31.741711":[13058,1086],"117.177453,31.697003|117.289068,31.742499":[14595,1449],"117.170293,31.745298|117.289068,31.742499":[14842,1417],"117.234467,31.746412|117.330139,31.734559":[13111,1184],"117.201564,31.831947|117.326375,31.734384":[21553,1557],"117.289068,31.742499|117.329262,31.739293":[3931,744],"117.033147,31.755573|117.224323,31.750839":[21434,1748],"117.213725,31.729775|117.239249,31.739911":[4446,619],"117.177453,31.697003|117.205484,31.741178":[8051,1094],"117.18439,31.826712|117.264724,31.828784":[10405,1235],"117.228556,31.75039|117.239721,31.745008":[2520,436],"117.031512,31.755008|117.205484,31.741178":[20180,1772],"117.18439,31.826712|117.210387,31.737998":[14050,1571],"117.213725,31.729775|117.234467,31.746412":[3913,571],"117.250297,31.829581|117.330139,31.734559":[16192,1419],"117.031512,31.755008|117.228556,31.75039":[22274,1923],"117.18439,31.826712|117.228556,31.75039":[14978,1568],"117.170293,31.745298|117.210387,31.737998":[6917,1022],"117.18099,31.73666|117.330139,31.734559":[17738,1291],"117.201564,31.831947|117.330139,31.734559":[21112,1621],"117.18439,31.826712|117.239721,31.745008":[16704,1822],"117.213725,31.729775|117.205484,31.741178":[2838,459],"117.078326,31.729038|117.210387,31.737998":[15905,1703],"117.264724,31.828784|117.17136,31.717822":[16695,1266],"117.170293,31.745298|117.031512,31.755008":[17172,1677],"117.201564,31.831947|117.210387,31.737998":[13975,1398],"117.210387,31.737998|117.239721,31.745008":[4459,667],"117.177453,31.697003|117.031512,31.755008":[18938,2187],"117.233721,31.750376|117.224323,31.750839":[1956,461],"117.170293,31.745298|117.314049,31.739844":[18716,1471],"117.228556,31.75039|117.289068,31.742499":[8054,1030],"117.250297,31.829581|117.170293,31.745298":[13845,1227],"117.078326,31.729038|117.233721,31.750376":[18619,1920],"117.210387,31.737998|117.233642,31.743595":[2996,526],"117.154567,31.728141|117.239249,31.739911":[12284,1126],"117.170293,31.745298|117.233642,31.743595":[10147,1139],"117.18439,31.826712|117.154567,31.728141":[14796,1333],"117.17136,31.717822|117.228556,31.75039":[9488,1159],"117.233721,31.750376|117.326375,31.734384":[12790,1172],"117.239249,31.739911|117.224323,31.750839":[4384,725],"117.201564,31.831947|117.264724,31.828784":[8024,934],"117.170293,31.745298|117.326375,31.734384":[18182,1369],"117.264724,31.828784|117.188931,31.723114":[15838,1272],"117.233721,31.750376|117.233642,31.743595":[1413,409],"117.289068,31.742499|117.326375,31.734384":[4307,814],"117.289054,31.739214|117.330139,31.734559":[4945,991],"117.177453,31.697003|117.326375,31.734384":[17935,1400],"117.17136,31.717822|117.213725,31.729775":[7686,909],"117.17136,31.717822|117.205484,31.741178":[6477,902],"117.17136,31.717822|117.329262,31.739293":[20314,1473],"117.078326,31.729038|117.326375,31.734384":[30270,1989],"117.188931,31.723114|117.239249,31.739911":[7892,1005],"117.078326,31.729038|117.289054,31.739214":[27626,2111],"117.031512,31.755008|117.233721,31.750376":[23130,2067],"117.154567,31.728141|117.18099,31.73666":[4063,634],"117.170293,31.745298|117.330139,31.734559":[18737,1467],"117.188931,31.723114|117.210387,31.737998":[5731,755],"117.078326,31.729038|117.330139,31.734559":[30825,2093],"117.170293,31.745298|117.264724,31.828784":[15119,1190],"117.250297,31.829581|117.329262,31.739293":[15528,1275],"117.18439,31.826712|117.177453,31.697003":[20088,1989],"117.17136,31.717822|117.234467,31.746412":[10317,1187],"117.033147,31.755573|117.18099,31.73666":[17925,1494],"117.154567,31.728141|117.224323,31.750839":[9287,1182],"117.289054,31.739214|117.329262,31.739293":[5037,927],"117.078326,31.729038|117.213725,31.729775":[18642,1402],"117.210387,31.737998|117.239249,31.739911":[3627,575],"117.239721,31.745008|117.289068,31.742499":[5515,898],"117.031512,31.755008|117.188931,31.723114":[21809,1757],"117.250297,31.829581|117.234467,31.746412":[14687,1309],"117.233642,31.743595|117.289054,31.739214":[7406,1235],"117.18439,31.826712|117.330139,31.734559":[23493,1902],"117.233721,31.750376|117.239249,31.739911":[1872,425],"117.264724,31.828784|117.205484,31.741178":[12410,981],"117.224323,31.750839|117.329262,31.739293":[12635,1297],"117.250297,31.829581|117.233721,31.750376":[14348,1363],"117.177453,31.697003|117.210387,31.737998":[7770,1056],"117.18439,31.826712|117.224323,31.750839":[14743,1556],"117.033147,31.755573|117.213725,31.729775":[19741,1424],"117.18099,31.73666|117.258839,31.741711":[9281,1154],"117.264724,31.828784|117.18099,31.73666":[14325,1063],"117.205484,31.741178|117.234467,31.746412":[5223,701],"117.289054,31.739214|117.258839,31.741711":[3652,712],"117.233642,31.743595|117.258839,31.741711":[3659,592],"117.078326,31.729038|117.329262,31.739293":[31270,2084],"117.201564,31.831947|117.170293,31.745298":[13137,1318],"117.033147,31.755573|117.233642,31.743595":[23334,1757],"117.078326,31.729038|117.224323,31.750839":[17528,1746],"117.170293,31.745298|117.078326,31.729038":[10343,1148],"117.234467,31.746412|117.239721,31.745008":[1079,225],"117.078326,31.729038|117.233642,31.743595":[22235,1734],"117.330139,31.734559|117.314049,31.739844":[2022,446],"117.205484,31.741178|117.326375,31.734384":[14847,1136],"117.078326,31.729038|117.289068,31.742499":[26930,2068],"117.250297,31.829581|117.233642,31.743595":[13005,1327],"117.078326,31.729038|117.205484,31.741178":[15306,1617],"117.154567,31.728141|117.289068,31.742499":[16407,1454],"117.17136,31.717822|117.289054,31.739214":[16670,1482],"117.177453,31.697003|117.289054,31.739214":[15291,1542],"117.210387,31.737998|117.289054,31.739214":[11768,1185],"117.033147,31.755573|117.239249,31.739911":[23906,1719],"117.201564,31.831947|117.17136,31.717822":[16200,1459],"117.250297,31.829581|117.326375,31.734384":[16633,1337],"117.213725,31.729775|117.314049,31.739844":[13120,1028],"117.250297,31.829581|117.033147,31.755573":[28140,2139],"117.201564,31.831947|117.233721,31.750376":[19147,1612],"117.264724,31.828784|117.314049,31.739844":[15127,1321],"117.18439,31.826712|117.239249,31.739911":[17263,1890],"117.17136,31.717822|117.233721,31.750376":[10344,1182],"117.18439,31.826712|117.314049,31.739844":[23054,1833],"117.210387,31.737998|117.326375,31.734384":[14412,1105],"117.239249,31.739911|117.326375,31.734384":[11158,903],"117.228556,31.75039|117.330139,31.734559":[12192,1320],"117.213725,31.729775|117.326375,31.734384":[12586,921],"117.031512,31.755008|117.213725,31.729775":[20346,1584],"117.154567,31.728141|117.233721,31.750376":[10378,1384],"117.17136,31.717822|117.258839,31.741711":[13651,1212],"117.239721,31.745008|117.326375,31.734384":[11657,968],"117.234467,31.746412|117.224323,31.750839":[1925,384],"117.201564,31.831947|117.239249,31.739911":[19717,1620],"117.329262,31.739293|117.258839,31.741711":[13049,970],"117.205484,31.741178|117.329262,31.739293":[15847,1214],"117.170293,31.745298|117.329262,31.739293":[19182,1482],"117.154567,31.728141|117.258839,31.741711":[14084,1258],"117.18439,31.826712|117.188931,31.723114":[16641,1696],"117.234467,31.746412|117.289054,31.739214":[7165,1167],"117.078326,31.729038|117.188931,31.723114":[13150,1483],"117.078326,31.729038|117.033147,31.755573":[11462,1142],"117.154567,31.728141|117.210387,31.737998":[8482,1072],"117.250297,31.829581|117.210387,31.737998":[12646,1162],"117.250297,31.829581|117.239249,31.739911":[14918,1354],"117.264724,31.828784|117.210387,31.737998":[13009,1064],"117.033147,31.755573|117.210387,31.737998":[21099,1628],"117.228556,31.75039|117.233642,31.743595":[2386,444],"117.170293,31.745298|117.258839,31.741711":[12519,1219],"117.250297,31.829581|117.078326,31.729038":[23845,1855],"117.17136,31.717822|117.330139,31.734559":[19869,1456],"117.210387,31.737998|117.228556,31.75039":[3609,606],"117.031512,31.755008|117.329262,31.739293":[32974,2252],"117.239249,31.739911|117.289068,31.742499":[6214,963],"117.078326,31.729038|117.18099,31.73666":[11486,1249],"117.18439,31.826712|117.289054,31.739214":[21103,2010],"117.177453,31.697003|117.314049,31.739844":[18469,1502],"117.250297,31.829581|117.031512,31.755008":[28125,2124],"117.078326,31.729038|117.264724,31.828784":[24398,1880],"117.326375,31.734384|117.258839,31.741711":[10262,878],"117.18439,31.826712|117.258839,31.741711":[20238,1601],"117.154567,31.728141|117.188931,31.723114":[5727,842],"117.233642,31.743595|117.326375,31.734384":[13389,1103],"117.205484,31.741178|117.239249,31.739911":[5322,737],"117.177453,31.697003|117.224323,31.750839":[9637,1271],"117.250297,31.829581|117.18439,31.826712":[9390,1168],"117.205484,31.741178|117.233642,31.743595":[4691,677],"117.18099,31.73666|117.329262,31.739293":[18183,1304],"117.210387,31.737998|117.314049,31.739844":[14946,1198],"117.213725,31.729775|117.224323,31.750839":[4193,624],"117.264724,31.828784|117.213725,31.729775":[16398,1097],"117.258839,31.741711|117.314049,31.739844":[5516,981],"117.201564,31.831947|117.205484,31.741178":[13376,1317],"117.177453,31.697003|117.228556,31.75039":[9872,1294],"117.18439,31.826712|117.031512,31.755008":[22190,2136],"117.033147,31.755573|117.289068,31.742499":[28029,2086],"117.228556,31.75039|117.289054,31.739214":[9064,1206],"117.18099,31.73666|117.314049,31.739844":[17717,1281],"117.233642,31.743595|117.330139,31.734559":[13944,1191],"117.228556,31.75039|117.314049,31.739844":[10176,1192],"117.18439,31.826712|117.078326,31.729038":[20715,1808],"117.213725,31.729775|117.258839,31.741711":[6312,798],"117.201564,31.831947|117.18099,31.73666":[18464,1395],"117.033147,31.755573|117.228556,31.75039":[21669,1770],"117.031512,31.755008|117.289068,31.742499":[28634,2238],"117.033147,31.755573|117.264724,31.828784":[28304,1892],"117.201564,31.831947|117.188931,31.723114":[16566,1548],"117.033147,31.755573|117.154567,31.728141":[14365,1520],"117.177453,31.697003|117.239249,31.739911":[9890,1245],"117.18439,31.826712|117.234467,31.746412":[12907,1872],"117.289054,31.739214|117.326375,31.734384":[4663,927],"117.18439,31.826712|117.233642,31.743595":[15580,1778],"117.205484,31.741178|117.233721,31.750376":[5519,918],"117.18099,31.73666|117.228556,31.75039":[7409,894],"117.188931,31.723114|117.234467,31.746412":[7793,968],"117.188931,31.723114|117.205484,31.741178":[5132,680],"117.18439,31.826712|117.329262,31.739293":[22829,1752],"117.239721,31.745008|117.224323,31.750839":[3601,587],"117.250297,31.829581|117.205484,31.741178":[12047,1079],"117.201564,31.831947|117.224323,31.750839":[14668,1416],"117.201564,31.831947|117.239721,31.745008":[19158,1540],"117.177453,31.697003|117.170293,31.745298":[7644,1182],"117.250297,31.829581|117.188931,31.723114":[15475,1362],"117.188931,31.723114|117.233721,31.750376":[8089,1168],"117.177453,31.697003|117.213725,31.729775":[6412,876],"117.250297,31.829581|117.17136,31.717822":[16332,1352],"117.170293,31.745298|117.213725,31.729775":[6554,808],"117.177453,31.697003|117.234467,31.746412":[9791,1210],"117.250297,31.829581|117.18099,31.73666":[13962,1159],"117.233721,31.750376|117.239721,31.745008":[1313,342],"117.031512,31.755008|117.330139,31.734559":[32529,2257],"117.210387,31.737998|117.330139,31.734559":[14967,1199],"117.239721,31.745008|117.330139,31.734559":[12212,1076],"117.033147,31.755573|117.17136,31.717822":[15980,1749],"117.264724,31.828784|117.239721,31.745008":[13733,1253],"117.234467,31.746412|117.329262,31.739293":[11441,1140],"117.224323,31.750839|117.314049,31.739844":[14290,1223],"117.18099,31.73666|117.239249,31.739911":[7415,995],"117.078326,31.729038|117.239249,31.739911":[22807,1702],"117.213725,31.729775|117.233642,31.743595":[3381,538],"117.031512,31.755008|117.239721,31.745008":[25389,1954],"117.031512,31.755008|117.239249,31.739911":[24511,1871],"117.234467,31.746412|117.326375,31.734384":[12556,1091],"117.264724,31.828784|117.234467,31.746412":[12565,1134],"117.154567,31.728141|117.234467,31.746412":[10351,1311],"117.17136,31.717822|117.314049,31.739844":[19848,1448],"117.224323,31.750839|117.326375,31.734384":[13756,1157],"117.228556,31.75039|117.329262,31.739293":[11528,1171],"117.250297,31.829581|117.239721,31.745008":[14359,1276],"117.033147,31.755573|117.330139,31.734559":[31924,2111],"117.18439,31.826712|117.17136,31.717822":[16275,1604],"117.250297,31.829581|117.154567,31.728141":[16767,1351],"117.033147,31.755573|117.289054,31.739214":[28725,2141],"117.170293,31.745298|117.233721,31.750376":[8813,1323],"117.188931,31.723114|117.224323,31.750839":[6998,991],"117.177453,31.697003|117.258839,31.741711":[12272,1254],"117.205484,31.741178|117.314049,31.739844":[15381,1219],"117.233642,31.743595|117.224323,31.750839":[2235,469],"117.078326,31.729038|117.258839,31.741711":[24607,1827],"117.17136,31.717822|117.289068,31.742499":[15974,1402],"117.205484,31.741178|117.228556,31.75039":[4663,767],"117.078326,31.729038|117.17136,31.717822":[11239,1314],"117.18099,31.73666|117.239721,31.745008":[8247,1096],"117.177453,31.697003|117.033147,31.755573":[18953,2203],"117.213725,31.729775|117.228556,31.75039":[4428,648],"117.17136,31.717822|117.210387,31.737998":[7076,1000],"117.233721,31.750376|117.330139,31.734559":[11735,1228],"117.213725,31.729775|117.233721,31.750376":[4504,699],"117.210387,31.737998|117.289068,31.742499":[11072,1122],"117.078326,31.729038|117.239721,31.745008":[23685,1785],"117.250297,31.829581|117.289054,31.739214":[13923,1445],"117.201564,31.831947|117.154567,31.728141":[14721,1220],"117.205484,31.741178|117.289054,31.739214":[12203,1222],"117.154567,31.728141|117.314049,31.739844":[20281,1501],"117.033147,31.755573|117.188931,31.723114":[21204,1609],"117.264724,31.828784|117.239249,31.739911":[14292,1337],"117.264724,31.828784|117.233721,31.750376":[12592,1190],"117.154567,31.728141|117.233642,31.743595":[11712,1151],"117.033147,31.755573|117.326375,31.734384":[31369,2006],"117.233721,31.750376|117.289068,31.742499":[7597,953],"117.033147,31.755573|117.233721,31.750376":[22525,1924],"117.210387,31.737998|117.329262,31.739293":[15412,1190],"117.031512,31.755008|117.289054,31.739214":[29330,2281],"117.18099,31.73666|117.233642,31.743595":[6784,937],"117.031512,31.755008|117.258839,31.741711":[26311,1992],"117.201564,31.831947|117.289054,31.739214":[18722,1705],"117.239249,31.739911|117.330139,31.734559":[11713,1014],"117.17136,31.717822|117.239721,31.745008":[11254,1215],"117.177453,31.697003|117.233642,31.743595":[9259,1190],"117.233721,31.750376|117.329262,31.739293":[11071,1113],"117.031512,31.755008|117.326375,31.734384":[31974,2145],"117.188931,31.723114|117.258839,31.741711":[9758,1177],"117.177453,31.697003|117.078326,31.729038":[12610,1586],"117.213725,31.729775|117.330139,31.734559":[13141,1040],"117.170293,31.745298|117.205484,31.741178":[6318,953],"117.239249,31.739911|117.329262,31.739293":[12158,1006],"117.177453,31.697003|117.233721,31.750376":[10728,1449],"117.188931,31.723114|117.330139,31.734559":[16376,1300],"117.154567,31.728141|117.264724,31.828784":[16684,1242],"117.228556,31.75039|117.239249,31.739911":[3079,517],"117.264724,31.828784|117.289068,31.742499":[12546,1273],"117.078326,31.729038|117.314049,31.739844":[30804,2078],"117.210387,31.737998|117.258839,31.741711":[5493,726],"117.264724,31.828784|117.289054,31.739214":[13297,1404],"117.033147,31.755573|117.205484,31.741178":[19575,1626],"117.18439,31.826712|117.289068,31.742499":[20352,1856],"117.078326,31.729038|117.228556,31.75039":[17763,1776],"117.205484,31.741178|117.258839,31.741711":[7188,918],"117.17136,31.717822|117.188931,31.723114":[3815,640],"117.201564,31.831947|117.329262,31.739293":[20448,1493],"117.233721,31.750376|117.258839,31.741711":[3689,637],"117.205484,31.741178|117.289068,31.742499":[11507,1182],"117.18099,31.73666|117.224323,31.750839":[7174,874],"117.031512,31.755008|117.18099,31.73666":[18530,1638],"117.205484,31.741178|117.330139,31.734559":[15402,1211],"117.188931,31.723114|117.329262,31.739293":[16821,1309],"117.170293,31.745298|117.228556,31.75039":[7957,1190],"117.201564,31.831947|117.177453,31.697003":[20013,1863],"117.201564,31.831947|117.234467,31.746412":[15691,1597],"117.228556,31.75039|117.326375,31.734384":[14004,1165],"117.188931,31.723114|117.289054,31.739214":[13177,1323],"117.18099,31.73666|117.289054,31.739214":[14539,1306],"117.264724,31.828784|117.258839,31.741711":[12432,1049],"117.031512,31.755008|117.224323,31.750839":[22039,1895],"117.154567,31.728141|117.239721,31.745008":[11288,1413],"117.188931,31.723114|117.233642,31.743595":[7261,963],"117.031512,31.755008|117.264724,31.828784":[28909,2042],"117.250297,31.829581|117.224323,31.750839":[11138,1135],"117.18099,31.73666|117.210387,31.737998":[5254,746],"117.033147,31.755573|117.314049,31.739844":[31903,2093],"117.205484,31.741178|117.239721,31.745008":[6154,831],"117.031512,31.755008|117.17136,31.717822":[16585,1879],"117.17136,31.717822|117.326375,31.734384":[19314,1362],"117.170293,31.745298|117.188931,31.723114":[4180,810],"117.18099,31.73666|117.188931,31.723114":[2984,582],"117.210387,31.737998|117.234467,31.746412":[3528,532],"117.170293,31.745298|117.239721,31.745008":[9723,1358],"117.18439,31.826712|117.326375,31.734384":[23934,1816],"117.17136,31.717822|117.239249,31.739911":[9237,1210],"117.210387,31.737998|117.233721,31.750376":[4465,752]},"orders":[{"order_id":"DEMO20261225001","ship_to_addr":"合肥蜀山万象汇","name":"蜀山万象汇","lng":117.250297,"lat":31.829581,"zone":"N","volume_m3":1,"weight_kg":150,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225002","ship_to_addr":"合肥中国书法大厦","name":"中国书法大厦","lng":117.201564,"lat":31.831947,"zone":"N","volume_m3":2,"weight_kg":300,"order_qty":5,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225003","ship_to_addr":"合肥安徽新华学院","name":"安徽新华学院","lng":117.18439,"lat":31.826712,"zone":"N","volume_m3":1,"weight_kg":150,"order_qty":2,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225004","ship_to_addr":"合肥飞龙国际大酒店","name":"合肥肥西飞龙国际大酒店","lng":117.177453,"lat":31.697003,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225005","ship_to_addr":"安徽医科大学第一附属医院南区","name":"安徽医科大学第一附属医院南区","lng":117.170293,"lat":31.745298,"zone":"C","volume_m3":6,"weight_kg":900,"order_qty":5,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225006","ship_to_addr":"紫蓬镇人民政府","name":"紫蓬镇人民政府","lng":117.031512,"lat":31.755008,"zone":"W","volume_m3":1,"weight_kg":150,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225007","ship_to_addr":"白衣社区村民委员会","name":"白衣社区村民委员会","lng":117.078326,"lat":31.729038,"zone":"W","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225008","ship_to_addr":"安徽肥西县紫蓬镇","name":"肥西县紫蓬镇(镇中心)","lng":117.033147,"lat":31.755573,"zone":"W","volume_m3":1,"weight_kg":150,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"镇级地址，按镇中心近似"},{"order_id":"DEMO20261225009","ship_to_addr":"西南国家车城B1-1","name":"西南国际车城","lng":117.154567,"lat":31.728141,"zone":"C","volume_m3":1,"weight_kg":150,"order_qty":6,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"原名“西南国家车城”，匹配为西南国际车城"},{"order_id":"DEMO20261225010","ship_to_addr":"安徽合肥百大购物中心","name":"百大购物中心(金寨路)","lng":117.264724,"lat":31.828784,"zone":"N","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"多门店同名，取金寨路总店，存在歧义"},{"order_id":"DEMO20261225011","ship_to_addr":"安徽合肥中街水晶城A1-1","name":"中街·水晶城","lng":117.17136,"lat":31.717822,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225012","ship_to_addr":"安徽合肥中街水晶城A1-6","name":"中街·水晶城","lng":117.17136,"lat":31.717822,"zone":"C","volume_m3":6,"weight_kg":900,"order_qty":6,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"与11同址不同铺位"},{"order_id":"DEMO20261225013","ship_to_addr":"安徽合肥包公家园","name":"包公家园","lng":117.18099,"lat":31.73666,"zone":"C","volume_m3":7,"weight_kg":1050,"order_qty":6,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225014","ship_to_addr":"合肥通富微电子有限公司","name":"合肥通富微电子有限公司","lng":117.188931,"lat":31.723114,"zone":"C","volume_m3":9,"weight_kg":1350,"order_qty":8,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225015","ship_to_addr":"合肥城市管理学校","name":"合肥城市管理学校","lng":117.210387,"lat":31.737998,"zone":"C","volume_m3":4,"weight_kg":600,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225016","ship_to_addr":"合肥合力网球场","name":"合肥合力网球场","lng":117.213725,"lat":31.729775,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225017","ship_to_addr":"合肥宅耀大厦F13","name":"宅耀大厦","lng":117.205484,"lat":31.741178,"zone":"C","volume_m3":4,"weight_kg":600,"order_qty":4,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225018","ship_to_addr":"合肥宅耀大厦F6","name":"宅耀大厦","lng":117.205484,"lat":31.741178,"zone":"C","volume_m3":4,"weight_kg":600,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"与17同楼不同层"},{"order_id":"DEMO20261225019","ship_to_addr":"合肥宅耀大厦F1","name":"宅耀大厦","lng":117.205484,"lat":31.741178,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":2,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"与17同楼不同层"},{"order_id":"DEMO20261225020","ship_to_addr":"合肥师范学院锦绣校区","name":"合肥师范学院(锦绣校区)","lng":117.228556,"lat":31.75039,"zone":"C","volume_m3":3,"weight_kg":450,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225021","ship_to_addr":"联合利华合肥工业园","name":"联合利华合肥工业园","lng":117.233721,"lat":31.750376,"zone":"C","volume_m3":3,"weight_kg":450,"order_qty":2,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225022","ship_to_addr":"合肥天都院","name":"天都苑","lng":117.234467,"lat":31.746412,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"原名“合肥天都院”，匹配为天都苑"},{"order_id":"DEMO20261225023","ship_to_addr":"合肥锦绣紫云花园","name":"锦绣紫云花园","lng":117.233642,"lat":31.743595,"zone":"C","volume_m3":2,"weight_kg":300,"order_qty":2,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225024","ship_to_addr":"合肥神林电子有限公司","name":"合肥神林电子有限公司","lng":117.239721,"lat":31.745008,"zone":"C","volume_m3":1,"weight_kg":150,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225025","ship_to_addr":"合肥锦绣中学9989","name":"合肥锦绣中学","lng":117.239249,"lat":31.739911,"zone":"C","volume_m3":3,"weight_kg":450,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225026","ship_to_addr":"合肥人力资源服务产业园","name":"中国合肥人力资源服务产业园","lng":117.224323,"lat":31.750839,"zone":"C","volume_m3":3,"weight_kg":450,"order_qty":5,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225027","ship_to_addr":"合肥滨湖医院","name":"合肥市第一人民医院滨湖院区","lng":117.289054,"lat":31.739214,"zone":"E","volume_m3":4,"weight_kg":600,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"“合肥滨湖医院”即市一院滨湖院区"},{"order_id":"DEMO20261225028","ship_to_addr":"合肥滨湖方圆汇","name":"合肥滨湖方圆荟","lng":117.289068,"lat":31.742499,"zone":"E","volume_m3":1,"weight_kg":150,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225029","ship_to_addr":"合肥紫云山公园","name":"紫云山公园","lng":117.329262,"lat":31.739293,"zone":"E","volume_m3":3,"weight_kg":450,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225030","ship_to_addr":"安徽省人民政府","name":"安徽省人民政府","lng":117.330139,"lat":31.734559,"zone":"E","volume_m3":4,"weight_kg":600,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225031","ship_to_addr":"安徽省行政中心","name":"安徽省行政中心","lng":117.326375,"lat":31.734384,"zone":"E","volume_m3":2,"weight_kg":300,"order_qty":2,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":""},{"order_id":"DEMO20261225032","ship_to_addr":"安徽合肥紫云路18号","name":"紫云路18号(地理编码)","lng":117.258839,"lat":31.741711,"zone":"C","volume_m3":4,"weight_kg":600,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"门牌级地理编码"},{"order_id":"DEMO20261225033","ship_to_addr":"安徽合肥嵩山路69号","name":"嵩山路69号(道路级近似)","lng":117.314049,"lat":31.739844,"zone":"E","volume_m3":2,"weight_kg":300,"order_qty":1,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"门牌未精确命中，按嵩山路滨湖段近似"},{"order_id":"DEMO20261225034","ship_to_addr":"安徽合肥嵩山路6号","name":"嵩山路6号(道路级近似)","lng":117.314049,"lat":31.739844,"zone":"E","volume_m3":4,"weight_kg":600,"order_qty":3,"order_time":"2026-12-25 08:00","promise_time":"2026-12-25 18:00","origin_wh_id":"WH-SH","demo":true,"note":"门牌未精确命中，按嵩山路滨湖段近似"}],"cands":[{"id":"P1","name":"国力海恒仓储基地","lng":117.222525,"lat":31.723825,"src":"POI检索·实测矩阵"},{"id":"C1","name":"经开理论重心(方兴大道一带)","lng":117.197629,"lat":31.73486,"src":"加权中心·仓↔点实测/点间估算"},{"id":"C3","name":"滨湖重心(方兴街道一带)","lng":117.317083,"lat":31.738525,"src":"加权中心·仓↔点实测/点间估算"},{"id":"L1","name":"万纬合肥经开区物流园","lng":117.211463,"lat":31.711068,"src":"POI检索·估算"},{"id":"L2","name":"合肥乾龙现代物流园","lng":117.097809,"lat":31.747874,"src":"POI检索·估算"},{"id":"L3","name":"联合利华中国(合肥)物流园","lng":117.233646,"lat":31.709376,"src":"POI检索·估算"}],"main":{"id":"WH-SH","name":"上海青浦总仓","lng":121.060055,"lat":31.003755},"trunk":{"P1":[467092,18555,true],"C1":[464683,18645,true],"C3":[478092,19355,false],"L1":[478092,19355,false],"L2":[478092,19355,false],"L3":[478092,19355,false]},"defaults":{"vehicle_type":"4.2m厢式货车","load_volume_m3":18,"load_weight_kg":3000,"load_factor_limit":0.85,"fuel_consumption_per_100km":12,"fuel_price_per_liter":7.5,"fuel_price_mode":"测算当日市价(演示·待确认)","toll_cost_per_km":0,"fixed_cost_per_day":67,"driver_cost_per_day":283,"shift_hours":8,"rest_minutes":60,"service_min_per_point":1,"require_return_to_wh":true,"allow_multi_trip":true,"first_load_min":30,"reload_min":15,"cluster_radius_km":3,"max_new_warehouses":3,"freight_compare_tolerance":0.03,"sla_penalty_per_late_order":0,"workdays_per_month":30,"express_base":4.0,"express_per_m3":3.0,"express_pick_pack":0.8,"demo_density_kg_m3":150},"caveats":["演示数据：34客户各1张演示订单，重量按150kg/m³演示密度估算，订单号/时间为演示占位，非真实业务单据","油价7.5元/升为演示值（待确认），非当日实测市价；页面可改，附±10%敏感性","司机283元/日、车辆67元/日沿用已确认月度假设÷30；油耗12L/100km为演示假设","P1国力海恒与全部停靠点间矩阵为高德驾车实测（542段缓存）；其余候选仓的点间路段为估算（直线×1.35道路系数、28km/h），页面已标注","上海自营直配基线：单程约467km实测，一日往返超420min，全部点位判不可行并单列异常清单；快递直发对照沿用已确认参数（4元首重+3元/m³续重+0.8元操作）","租金与库内成本按各仓一致前提不计入对比；结论仅覆盖运输成本"]};
+</script>
+<script>
+// 订单、候选仓和原始距离矩阵均保留 GCJ-02，经纬度仅在底图边界转换。
+function toMap(pair) { return gcoord.transform(pair, gcoord.GCJ02, gcoord.WGS84); }
+function fromMap(coord) { return gcoord.transform(coord.toArray(), gcoord.WGS84, gcoord.GCJ02); }
+function createMapOverlayLayer({ map, id, zIndex, entries, expectedCount = entries.length,
+  visible = true, filter = () => true, onChange = () => {} }) {
+  if (!Array.isArray(entries) || !Number.isInteger(expectedCount) || expectedCount < 0
+      || entries.length !== expectedCount) {
+    throw new Error('业务图层对象数量与有效数据数量不一致');
+  }
+  if (typeof filter !== 'function' || typeof onChange !== 'function') {
+    throw new Error('业务图层筛选和状态回调必须是函数');
+  }
+  const rows = entries.map(entry => ({ ...entry, id: String(entry.id == null ? '' : entry.id) }));
+  if (rows.some(row => !row.id.trim() || !row.overlay
+      || typeof row.overlay.getMap !== 'function')
+      || new Set(rows.map(row => row.id)).size !== rows.length
+      || new Set(rows.map(row => row.overlay)).size !== rows.length) {
+    throw new Error('业务图层需要唯一要素 ID 和独立的地图覆盖物');
+  }
+
+  const group = new maptalks.VectorLayer(id, rows.map(row => row.overlay), {zIndex, enableSimplify:false});
+  const defaults = { enabled: Boolean(visible), filter };
+  let state = { ...defaults };
+  let shown = new Set();
+  let disposed = false;
+
+  function stats() {
+    const mounted = disposed ? [] : rows.filter(row => row.overlay.getMap() === map);
+    return { total: expectedCount, mounted: mounted.length,
+      visible: mounted.filter(row => shown.has(row.id)).length,
+      enabled: !disposed && state.enabled };
+  }
+
+  function apply(next) {
+    if (disposed) throw new Error('业务图层已销毁');
+    if (typeof next.filter !== 'function') throw new Error('业务图层筛选必须是函数');
+    const mounted = stats().mounted;
+    if (mounted !== expectedCount) {
+      throw new Error('业务图层挂载不完整：' + mounted + '/' + expectedCount);
+    }
+    // Resolve the complete predicate first: a bad filter must not partially hide rows.
+    const decisions = rows.map(row => next.enabled && Boolean(next.filter(row.data)));
+    rows.forEach((row, index) => {
+      if (decisions[index]) row.overlay.show();
+      else row.overlay.hide();
+    });
+    state = next;
+    shown = new Set(rows.filter((row, index) => decisions[index]).map(row => row.id));
+    const counts = stats();
+    onChange(counts);
+    return counts;
+  }
+
+  try {
+    group.addTo(map);
+    apply(state); // Reject silent SDK mounting failures before the page reports ready.
+  } catch (error) {
+    group.remove();
+    throw error;
+  }
+
+  return {
+    stats,
+    setVisible(enabled) { return apply({ ...state, enabled: Boolean(enabled) }); },
+    setFilter(predicate) { return apply({ ...state, filter: predicate }); },
+    reset() { return apply({ ...defaults }); },
+    dispose() {
+      if (disposed) return;
+      group.remove();
+      disposed = true;
+      shown.clear();
+      onChange(stats());
+    },
+  };
+}
+
+</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const ZONE_COLOR = { C:'#2f7ed8', E:'#e67e22', N:'#8e44ad', W:'#16a085', U:'#7f8c8d' };
+const VEH_COLORS = ['#d81e06','#1e6fff','#0a8f4d','#e67e22','#8e44ad','#16a085','#c2185b','#5d4037'];
+let map = null, layers = {}, overlayClickPending = false, overlayClickTimer = null;
+let P = Object.assign({}, DATA.defaults);
+let orders = DATA.orders.slice();
+let picked = [];
+let pickMode = false;
+let current = null;   // 当前最优方案计算结果
+let routeLayerEntries = [];
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fatal(msg) { $('loading').style.display='none'; $('fatal').style.display='flex'; $('fatal-msg').textContent=msg; }
+function key(lng, lat){ return lng + ',' + lat; }
+function hav(a, b) {
+  const R=6371, rad=Math.PI/180;
+  const dLat=(b[1]-a[1])*rad, dLng=(b[0]-a[0])*rad;
+  const s=Math.sin(dLat/2)**2 + Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+/* 路段查询：实测矩阵优先（含反向对称复用），否则估算并标记 */
+function leg(aKey, bKey) {
+  const m = DATA.matrix;
+  let v = m[aKey+'|'+bKey], est = false, sym = false;
+  if (!v) { v = m[bKey+'|'+aKey]; if (v) sym = true; }
+  if (!v) {
+    const a = aKey.split(',').map(Number), b = bKey.split(',').map(Number);
+    const km = hav(a,b)*1.35;
+    v = [Math.round(km*1000), Math.round(km/28*3600)]; est = true;
+  }
+  return { m:v[0], s:v[1], est:est, sym:sym };
+}
+
+/* ================= 清洗与点位归并 ================= */
+function cleanOrders(list) {
+  const ok = [], bad = [];
+  const seen = {};
+  list.forEach((o, i) => {
+    const reasons = [];
+    if (!o.order_id) reasons.push('缺订单号');
+    else if (seen[o.order_id]) reasons.push('订单号重复');
+    if (!o.ship_to_addr || (String(o.ship_to_addr).length < 6 && !o.demo)) reasons.push('地址缺失/过短');
+    if (!(Number(o.volume_m3) > 0)) reasons.push('体积须>0');
+    if (!(Number(o.weight_kg) > 0)) reasons.push('重量须>0');
+    if (!o.order_time) reasons.push('缺下单时间');
+    if (!o.origin_wh_id) reasons.push('缺归属仓');
+    const hasCoord = isFinite(Number(o.lng)) && isFinite(Number(o.lat)) && Number(o.lng)!==0;
+    if (!hasCoord) reasons.push('无坐标且本平台无法地理编码（请补 lng/lat 列）');
+    if (reasons.length) { bad.push({ row:i+1, order_id:o.order_id||'(空)', addr:o.ship_to_addr||'', reasons:reasons.join('；') }); }
+    else { seen[o.order_id]=1; ok.push(Object.assign({}, o, { lng:Number(o.lng), lat:Number(o.lat), volume_m3:Number(o.volume_m3), weight_kg:Number(o.weight_kg), order_qty:Math.max(1, Number(o.order_qty)||1), addr_len_exempt:!!o.demo })); }
+  });
+  return { ok, bad };
+}
+function mergePoints(list) {
+  const pts = {};
+  list.forEach(o => {
+    const k = key(o.lng, o.lat);
+    if (!pts[k]) pts[k] = { key:k, lng:o.lng, lat:o.lat, name:o.name||o.ship_to_addr, addr:o.ship_to_addr,
+      zone:o.zone||'U', vol:0, wt:0, qty:0, order_ids:[], promise:o.promise_time||'' };
+    const p = pts[k];
+    p.vol += o.volume_m3; p.wt += o.weight_kg; p.qty += o.order_qty; p.order_ids.push(o.order_id);
+    if (o.promise_time && (!p.promise || o.promise_time < p.promise)) p.promise = o.promise_time;
+  });
+  return Object.values(pts);
+}
+function zoneOf(lng, lat) {
+  if (lng < 117.10) return 'W';
+  if (lat > 31.80) return 'N';
+  if (lng > 117.27) return 'E';
+  return 'C';
+}
+
+/* ================= 路线分拆（四重约束） ================= */
+function tspOrder(depotKey, pts) {
+  if (pts.length <= 2) return pts.slice();
+  const remaining = pts.slice(); const seq = [];
+  let curKey = depotKey;
+  while (remaining.length) {
+    let bi = 0, bd = Infinity;
+    remaining.forEach((p, i) => { const d = leg(curKey, p.key).m; if (d < bd) { bd = d; bi = i; } });
+    const p = remaining.splice(bi, 1)[0]; seq.push(p); curKey = p.key;
+  }
+  /* 2-opt */
+  const routeLen = s => {
+    let t = leg(depotKey, s[0].key).m;
+    for (let i=0;i<s.length-1;i++) t += leg(s[i].key, s[i+1].key).m;
+    if (P.require_return_to_wh) t += leg(s[s.length-1].key, depotKey).m;
+    return t;
+  };
+  let improved = true, guard = 0;
+  while (improved && guard++ < 60) {
+    improved = false;
+    for (let i=0;i<seq.length-1;i++) for (let j=i+1;j<seq.length;j++) {
+      const ns = seq.slice(0,i).concat(seq.slice(i,j+1).reverse(), seq.slice(j+1));
+      if (routeLen(ns) < routeLen(seq) - 1) { seq.splice(0, seq.length, ...ns); improved = true; }
+    }
+  }
+  return seq;
+}
+function routeStats(depotKey, seq) {
+  let m = 0, s = 0, est = 0;
+  let prev = depotKey;
+  seq.forEach(p => { const l = leg(prev, p.key); m += l.m; s += l.s; if (l.est) est++; prev = p.key; });
+  if (P.require_return_to_wh && seq.length) { const l = leg(prev, depotKey); m += l.m; s += l.s; if (l.est) est++; }
+  const svc = seq.length * P.service_min_per_point * 60;
+  const vol = seq.reduce((a,p)=>a+p.vol,0), wt = seq.reduce((a,p)=>a+p.wt,0);
+  return { m, s, svc, total_s:s+svc, vol, wt, estLegs:est };
+}
+function planWarehouse(depotKey, pts, tAvailMin) {
+  /* 沿TSP序按容量/载重/时间切趟；allow_multi_trip决定车辆换算 */
+  const capV = P.load_volume_m3 * P.load_factor_limit;
+  const capW = P.load_weight_kg;
+  const tAvail = tAvailMin * 60;
+  const seq = tspOrder(depotKey, pts);
+  const trips = []; const uncovered = [];
+  let cur = [];
+  const flush = () => { if (cur.length) { trips.push(cur); cur = []; } };
+  seq.forEach(p => {
+    if (p.vol > capV || p.wt > capW) { uncovered.push({ p, reason:'单点超容/超载' }); return; }
+    const single = routeStats(depotKey, [p]);
+    if (single.total_s > tAvail) { uncovered.push({ p, reason:'单点往返超时间窗' }); return; }
+    const trial = cur.concat([p]);
+    const st = routeStats(depotKey, trial);
+    if (st.vol > capV || st.wt > capW || st.total_s > tAvail) { flush(); cur = [p]; }
+    else cur = trial;
+  });
+  flush();
+  /* 汇总 */
+  const ckm = (P.fuel_consumption_per_100km/100)*P.fuel_price_per_liter + P.toll_cost_per_km;
+  let totalM = 0, totalS = 0, estLegs = 0;
+  const tripStats = trips.map(t => { const st = routeStats(depotKey, t); totalM += st.m; totalS += st.total_s; estLegs += st.estLegs; return st; });
+  const nTrips = trips.length;
+  let vehicles;
+  if (P.allow_multi_trip) {
+    const workS = totalS + (nTrips ? (P.first_load_min + (nTrips-1)*P.reload_min)*60 : 0);
+    vehicles = Math.max(1, Math.ceil(workS / tAvail));
+    /* 时间可行性：总工时 + 午休 不能超过 vehicles × 窗口 */
+    const windowS = P.shift_hours*3600;
+    const needS = workS + vehicles*P.rest_minutes*60;
+    if (needS > vehicles*windowS) vehicles = Math.ceil((totalS + (nTrips?(P.first_load_min+(nTrips-1)*P.reload_min)*60:0) + P.rest_minutes*60) / (windowS - P.rest_minutes*60));
+  } else {
+    vehicles = nTrips;
+  }
+  const fuel = totalM/1000 * ckm;
+  const cost = fuel + vehicles*(P.fixed_cost_per_day + P.driver_cost_per_day);
+  return { trips, tripStats, uncovered, nTrips, vehicles, totalM, totalS, fuel, cost, estLegs, ckm };
+}
+/* 多仓组合评估：点位分给综合成本最低的仓（就近实测距离近似），各仓独立排线 */
+function evalCombo(warehouses, pts, tAvailMin) {
+  const assign = {};
+  warehouses.forEach(w => assign[w.id] = []);
+  pts.forEach(p => {
+    let bw = null, bd = Infinity;
+    warehouses.forEach(w => { const d = leg(key(w.lng,w.lat), p.key).m; if (d < bd) { bd = d; bw = w; } });
+    assign[bw.id].push(p);
+  });
+  let cost = 0, m = 0, veh = 0, trips = 0, est = 0;
+  const per = [];
+  warehouses.forEach(w => {
+    const wk = key(w.lng, w.lat);
+    const r = planWarehouse(wk, assign[w.id], tAvailMin);
+    r.fuel = r.totalM/1000 * r.ckm;
+    /* 前置仓需干线补货：体积×演示干线单价折算（上海→仓实测里程 × ckm / 满载体积，按3天周期） */
+    let trunkCost = 0;
+    if (w.id !== 'WH-SH') {
+      const tk = DATA.trunk[w.trunkId || w.id];
+      const trunkKm = tk ? tk[0]/1000 : 478;
+      const volW = assign[w.id].reduce((a,p)=>a+p.vol,0);
+      const perTrip = P.load_volume_m3 * P.load_factor_limit;
+      const tripsNeeded = Math.ceil(volW / perTrip / 3);  /* 3天补货周期 */
+      trunkCost = tripsNeeded * (trunkKm*2*r.ckm + P.fixed_cost_per_day + P.driver_cost_per_day) / 3;
+      r.trunkCost = trunkCost; r.trunkEst = tk ? !tk[2] : true;
+    } else { r.trunkCost = 0; }
+    cost += r.cost + trunkCost; m += r.totalM; veh += r.vehicles; trips += r.nTrips; est += r.estLegs;
+    per.push({ w, r, pts:assign[w.id] });
+  });
+  const uncovered = per.flatMap(x => x.r.uncovered.map(u => ({ wh:x.w.name, ...u })));
+  const fuelSum = per.reduce((a,x)=>a+(x.r.fuel||0),0);
+  return { warehouses, per, cost, m, veh, trips, est, uncovered, fuel:fuelSum };
+}
+
+/* ================= 主计算 ================= */
+function recalc() {
+  const tAvail = P.shift_hours*60 - P.rest_minutes;
+  const { ok, bad } = cleanOrders(orders);
+  const pts = mergePoints(ok);
+  pts.forEach(p => { if (!p.zone || p.zone==='U') p.zone = zoneOf(p.lng, p.lat); });
+  const totalQty = ok.reduce((a,o)=>a+o.order_qty,0);
+  const totalVol = ok.reduce((a,o)=>a+o.volume_m3,0);
+  const failRate = orders.length ? bad.length/orders.length : 0;
+
+  /* 基线1：上海自营直配（文档口径） */
+  const mainKey = key(DATA.main.lng, DATA.main.lat);
+  const baseSelf = planWarehouse(mainKey, pts, tAvail);
+  /* 基线2：快递直发对照 */
+  let expressDaily = 0;
+  pts.forEach(p => {
+    const perOrderVol = p.vol / p.order_ids.length;
+    p.express_unit = P.express_pick_pack + P.express_base + Math.max(0, perOrderVol-1)*P.express_per_m3;
+    p.express_daily = p.express_unit * p.order_ids.length;
+    expressDaily += p.express_daily;
+  });
+
+  /* 候选仓集合 */
+  let cands = [];
+  const srcMode = $('p-candsrc').value;
+  if (srcMode === 'auto') cands = DATA.cands.slice();
+  picked.forEach((c, i) => cands.push({ id:'M'+(i+1), name:'点选候选'+(i+1), lng:c[0], lat:c[1], src:'地图点选·估算', trunkId:'P1' }));
+  const maxK = Math.min(Number($('p-maxk').value), cands.length);
+
+  /* 组合枚举 k=0..maxK（k=0 即上海自营） */
+  const combos = [];
+  const whMain = Object.assign({ trunkId:null }, DATA.main);
+  combos.push({ k:0, label:'不开仓(上海自营)', res:evalCombo([whMain], pts, tAvail), hasEst:false });
+  const idxs = cands.map((_,i)=>i);
+  function* kCombs(arr, k, start=0, prefix=[]) {
+    if (prefix.length===k) { yield prefix.slice(); return; }
+    for (let i=start;i<arr.length;i++) { prefix.push(arr[i]); yield* kCombs(arr,k,i+1,prefix); prefix.pop(); }
+  }
+  for (let k=1;k<=maxK;k++) {
+    for (const comb of kCombs(idxs, k)) {
+      const whs = [whMain].concat(comb.map(i => cands[i]));
+      const res = evalCombo(whs, pts, tAvail);
+      /* 若所有点位都分给前置仓，上海仓无任务则不计其成本（evalCombo天然为0） */
+      const label = comb.map(i => cands[i].id).join('+');
+      const hasEst = res.est > 0 || res.per.some(x => x.r.trunkEst);
+      combos.push({ k, label, res, hasEst, cands:comb.map(i=>cands[i]) });
+    }
+  }
+  /* 过滤：存在无法覆盖点位的组合排后 */
+  const feasible = combos.filter(c => c.res.uncovered.length === 0);
+  const pool = feasible.length ? feasible : combos;
+  pool.sort((a,b) => a.res.cost - b.res.cost);
+  const best = pool[0];
+  const base = combos[0];
+
+  /* 决策规则（容差） */
+  const tol = P.freight_compare_tolerance;
+  const diff = base.res.cost - best.res.cost;
+  const savingRate = base.res.cost > 0 ? diff/base.res.cost : 0;
+  let decision, reason;
+  if (best.k === 0) {
+    decision = '建议不开仓';
+    reason = base.res.uncovered.length === pts.length && pts.length > 0
+      ? '上海自营直配全部点位超时间窗不可履约，且开仓组合测算成本更高（含干线补货）；自营模式整体不经济，建议维持快递直发（见轨道2对照）'
+      : '现有仓自营直配即为运输成本最低方案';
+  }
+  else if (savingRate < tol) {
+    decision = '建议不开仓';
+    reason = diff >= 0
+      ? `最优开仓组合仅省 ${(savingRate*100).toFixed(1)}%（< 容差 ${(tol*100).toFixed(0)}%），不值得增加管仓复杂度`
+      : `最优开仓组合反而比基线贵 ¥${(-diff).toFixed(0)}/日（干线补货+多车固定成本），开仓不经济`;
+  }
+  else { decision = '建议开仓'; reason = `运输成本日省 ¥${diff.toFixed(0)}，节省率 ${(savingRate*100).toFixed(1)}%`; }
+
+  /* 油价±10%敏感性 */
+  const savedFuel = P.fuel_price_per_liter;
+  const sensResults = [0.9, 1.1].map(f => {
+    P.fuel_price_per_liter = savedFuel * f;
+    const b2 = evalCombo([whMain], pts, tAvail).cost;
+    const p2 = evalCombo(best.res.warehouses, pts, tAvail).cost;
+    const rate2 = b2>0 ? (b2-p2)/b2 : 0;
+    const dec2 = (best.k>0 && rate2>=tol) ? '建议开仓' : '建议不开仓';
+    return { f, dec:dec2 };
+  });
+  P.fuel_price_per_liter = savedFuel;
+  const oilSensitive = sensResults.some(s => s.dec !== decision);
+
+  current = { pts, ok, bad, failRate, totalQty, totalVol, base, best, combos:pool, decision, reason,
+    diff, savingRate, oilSensitive, sensResults, expressDaily, tAvail, cands };
+  renderAll();
+  rebuildRouteLayer();
+}
+
+/* ================= 渲染 ================= */
+function renderAll() {
+  const c = current;
+  $('scope-line').textContent = `${c.ok.length} 单 · ${c.pts.length} 点位 · ${c.totalQty} 件/日 · ${c.totalVol.toFixed(0)} m³/日`;
+  $('demo-badge').style.display = orders.every(o=>o.demo) ? '' : 'none';
+  $('fuel-badge').style.display = String(P.fuel_price_mode).includes('待确认') ? '' : 'none';
+  $('quality-note').innerHTML =
+    `订单 ${orders.length} · 有效 ${c.ok.length} · 异常 ${c.bad.length}（失败率 ${(c.failRate*100).toFixed(1)}%${c.failRate>0.03?'，<b style="color:#b26a00">超过3%告警线</b>':''}）<br>` +
+    `点位归并：${c.ok.length} 单 → ${c.pts.length} 个停靠点（同址合并，路线按停靠计服务时间）`;
+  $('exception-list').innerHTML = c.bad.length
+    ? c.bad.map(b=>`第${b.row}行 ${esc(b.order_id)}：${esc(b.reasons)}`).join('<br>') : '无';
+
+  /* 基线双轨 */
+  const bs = c.base.res;
+  const unc = bs.uncovered.length;
+  $('baseline-note').innerHTML =
+    `<b>轨道1 · 上海自营直配（文档口径）</b>：单程约 467 km（实测），任一点位一日往返均超 ${c.tAvail} min 可用时长 → ` +
+    `<b style="color:#b26a00">${unc}/${c.pts.length} 个点位不可行</b>，自营直配基线名义成本 ¥${bs.cost.toFixed(0)}/日（含 ${bs.veh} 车固定成本，实际无法履约）。<br>` +
+    `<b>轨道2 · 快递直发对照（已确认口径）</b>：¥${c.expressDaily.toFixed(0)}/日 · 单均 ¥${(c.expressDaily/Math.max(1,c.totalQty)).toFixed(1)}（次日达）。` +
+    `<br><span class="muted">开仓决策以轨道1为文档基准；轨道2作为经营参考保留。</span>`;
+
+  /* 反馈1 */
+  const monthSave = c.diff * P.workdays_per_month;
+  $('f1').innerHTML = `<b>${c.decision}</b>：${esc(c.reason)}。` +
+    (c.best.k>0 && c.diff>0 ? `月省约 ¥${monthSave.toFixed(0)}、年省约 ¥${(monthSave*12/10000).toFixed(1)} 万。` : '') +
+    (c.oilSensitive ? '<br><span class="badge warn">对油价±10%敏感，结论可能翻转</span>' : '<br><span class="muted">油价±10%复算结论不变。</span>') +
+    `<br><span class="muted">快递对照：直发 ¥${c.expressDaily.toFixed(0)}/日 vs 最优自营 ¥${c.best.res.cost.toFixed(0)}/日。若以快递为经营基准，${c.expressDaily < c.best.res.cost ? '直发仍更省，开仓仅在时效升级时考虑' : '自营更省'}。</span>`;
+
+  /* 反馈2 */
+  if (c.best.k === 0) { $('f2').innerHTML = '<span class="muted">不适用（建议不开仓）。</span>'; }
+  else {
+    $('f2').innerHTML = c.best.res.per.filter(x=>x.w.id!=='WH-SH' && x.pts.length).map(x => {
+      const volW = x.pts.reduce((a,p)=>a+p.vol,0);
+      const qtyW = x.pts.reduce((a,p)=>a+p.qty,0);
+      return `<b>${esc(x.w.name)}</b><span class="badge">${esc(x.w.src||'')}</span><br>` +
+        `<span class="muted">覆盖 ${x.pts.length} 点位 · ${qtyW} 件/日 · ${volW.toFixed(0)} m³/日 · ${x.r.nTrips} 趟 · ${x.r.vehicles} 车</span>`;
+    }).join('<br>') + '<br><span class="muted">分工边界：各点位分配给实测距离最近的仓；上海仓保留干线补货职能。</span>';
+  }
+
+  /* 反馈3 对比表 */
+  const b = c.base.res, p = c.best.res;
+  const rows = [
+    ['车辆日固定', b.veh*P.fixed_cost_per_day, p.veh*P.fixed_cost_per_day],
+    ['司机日成本', b.veh*P.driver_cost_per_day, p.veh*P.driver_cost_per_day],
+    ['燃油+路桥(¥'+P.fuel_price_per_liter+'/L)', b.fuel, p.fuel],
+    ['干线补货折算', 0, p.per.reduce((a,x)=>a+(x.r.trunkCost||0),0)],
+    ['合计(元/日)', b.cost, p.cost],
+    ['单均(元/件)', b.cost/Math.max(1,c.totalQty), p.cost/Math.max(1,c.totalQty)],
+  ];
+  $('cmp-table').querySelector('tbody').innerHTML = rows.map((r,i) =>
+    `<tr class="${i===4?'best':''}"><td>${esc(r[0])}</td><td>${r[1].toFixed(i===5?2:0)}</td><td>${r[2].toFixed(i===5?2:0)}</td></tr>`).join('');
+  $('cmp-note').textContent = `口径：各仓租金与库内成本一致不计入；油价 ¥${P.fuel_price_per_liter}/升（${P.fuel_price_mode}）；容差 ${(P.freight_compare_tolerance*100).toFixed(0)}%；${c.best.k>0?'干线按3天补货周期、满载往返折算':'不开仓无干线'}。` +
+    (p.uncovered.length?` ⚠ 最优组合仍有 ${p.uncovered.length} 个点位无法覆盖。`:'');
+
+  /* 反馈4 */
+  const rt = $('route-table').querySelector('tbody');
+  let rowsHtml = '', vehNo = 0;
+  c.best.res.per.forEach(x => {
+    if (!x.pts.length) return;
+    x.r.trips.forEach((t, ti) => {
+      const st = x.r.tripStats[ti];
+      vehNo++;
+      const color = VEH_COLORS[(vehNo-1)%VEH_COLORS.length];
+      const slack = c.tAvail - st.total_s/60;
+      rowsHtml += `<tr data-trip="${vehNo-1}" style="cursor:pointer"><td><span class="dot" style="background:${color}"></span>${esc(x.w.id)}·T${ti+1}</td>` +
+        `<td>${t.length}</td><td>${st.vol.toFixed(0)}</td><td>${(st.m/1000).toFixed(1)}</td><td>${(st.total_s/60).toFixed(0)}</td>` +
+        `<td>${slack.toFixed(0)}</td><td>${(st.m/1000*x.r.ckm).toFixed(0)}</td></tr>`;
+    });
+  });
+  rt.innerHTML = rowsHtml || '<tr><td colspan="7" class="muted">无可行路线</td></tr>';
+  $('f4').innerHTML = `最优组合共 <b>${p.veh} 车 / ${p.veh} 司机</b>（${P.allow_multi_trip?'多趟制':'一日一趟'}）、${p.trips} 趟。` +
+    `趟间含首装 ${P.first_load_min} min、补装 ${P.reload_min} min 与午休 ${P.rest_minutes} min。` +
+    (p.estLegs?`<span class="badge warn">含 ${p.estLegs} 段估算路段</span>`:'<span class="badge">全实测路段</span>');
+  $('uncovered-list').innerHTML = p.uncovered.length
+    ? p.uncovered.map(u=>`${esc(u.p.name)}（${esc(u.wh)}）：${esc(u.reason)} → 建议加车/放宽时效/调整仓点/换大车型`).join('<br>') : '无';
+
+  /* 组合表（前8） */
+  $('combo-table').querySelector('tbody').innerHTML = c.combos.slice(0,8).map((cb,i) =>
+    `<tr class="${i===0?'best':''}"><td>${esc(cb.label)}</td><td>${cb.res.veh}</td><td>${(cb.res.m/1000).toFixed(0)}</td>` +
+    `<td>${cb.res.cost.toFixed(0)}</td><td>${cb.res.est>0||cb.res.per.some(x=>x.r.trunkEst)?'含估算':'实测'}</td></tr>`).join('');
+
+  $('caveats').innerHTML = DATA.caveats.map(x=>'· '+esc(x)).join('<br>') +
+    `<br>· 参数快照：${esc(P.vehicle_type)} ${P.load_volume_m3}m³×${P.load_factor_limit} / ${P.load_weight_kg}kg / 油耗${P.fuel_consumption_per_100km}L/100km / 油价¥${P.fuel_price_per_liter}/L / 窗口${P.shift_hours}h−午休${P.rest_minutes}min=${c.tAvail}min / 服务${P.service_min_per_point}min/点 / ${P.allow_multi_trip?'允许多趟':'一日一趟'} / ${P.require_return_to_wh?'需回仓':'可不回仓'}`;
+  if (layers.points) layers.points.setVisible($('tg-points').checked);
+}
+
+/* ================= 地图图层 ================= */
+function onFeatureClick(f) {
+  if (map && MapTools.isMeasuring(map)) return;
+  overlayClickPending = true;
+  clearTimeout(overlayClickTimer);
+  overlayClickTimer = setTimeout(() => { overlayClickPending = false; }, 0);
+  showDetail(f);
+}
+function showDetail(f) {
+  const d = $('detail');
+  let html = '<button type="button" class="close" aria-label="关闭详情">×</button>';
+  html += f.html;
+  d.innerHTML = html; d.hidden = false;
+  d.querySelector('.close').addEventListener('click', () => { d.hidden = true; });
+}
+function buildPoints() {
+  const entries = current.pts.map(p => {
+    const diameter = 2 * (5 + Math.min(7, p.qty));
+    const overlay = new maptalks.Marker(toMap([p.lng,p.lat]), {
+      cursor:'pointer', symbol:{ markerType:'ellipse', markerWidth:diameter, markerHeight:diameter,
+        markerFill:ZONE_COLOR[p.zone] || ZONE_COLOR.U, markerFillOpacity:0.85,
+        markerLineColor:'#fff', markerLineWidth:1.5 }
+    });
+    const html = `<h3>${esc(p.name)}</h3>
+      <div class="row"><span class="muted">订单</span><span>${p.order_ids.length} 单 / ${p.qty} 件</span></div>
+      <div class="row"><span class="muted">体积 / 重量</span><span>${p.vol.toFixed(1)} m³ / ${p.wt.toFixed(0)} kg${orders.every(o=>o.demo)?'（重量演示）':''}</span></div>
+      <div class="row"><span class="muted">快递对照</span><span>¥${(p.express_daily||0).toFixed(1)}/日</span></div>
+      <div class="row"><span class="muted">订单号</span><span style="max-width:200px;word-break:break-all">${esc(p.order_ids.join(', '))}</span></div>`;
+    overlay.on('click', () => onFeatureClick({ html }));
+    return { id:'pt-'+p.key, data:p, overlay };
+  });
+  return createMapOverlayLayer({ map, id:'points', zIndex:1, entries, expectedCount:current.pts.length,
+    onChange(cs){ $('cnt-points').textContent = `点位 ${cs.total} · 挂载 ${cs.mounted} · 显示 ${cs.visible}`; } });
+}
+function buildWh() {
+  const list = [Object.assign({}, DATA.main, { desc:'现有总仓' })].concat(current.cands.map(c=>Object.assign({}, c, { desc:'候选前置仓' })));
+  const entries = list.map(w => {
+    const main = w.id === 'WH-SH', label = main ? '上海总仓' : w.name.split(/[（(]/)[0].slice(0,10);
+    const width = label.length * 12 + 12;
+    const dx = (w.id === 'L1' ? -1 : w.id === 'L3' ? 1 : 0) * width / 2;
+    const overlay = new maptalks.Marker(toMap([w.lng,w.lat]), { cursor:'pointer', symbol:[
+      { markerType:'square', markerFill:main ? '#c0392b' : '#b26a00', markerLineColor:'#fff',
+        markerLineWidth:1.5, markerWidth:width, markerHeight:21, markerDx:dx },
+      { textName:label, textDx:dx, textFill:'#fff', textSize:11, textFaceName:'Microsoft YaHei, sans-serif' }
+    ] });
+    const html = `<h3>${esc(w.name)}</h3><div class="note">${esc(w.desc)} · ${esc(w.src||'现有仓')}</div>`;
+    overlay.on('click', () => onFeatureClick({ html }));
+    return { id:'wh-'+w.id, data:w, overlay };
+  });
+  return createMapOverlayLayer({ map, id:'warehouses', zIndex:3, entries, expectedCount:list.length,
+    onChange(cs){ $('cnt-wh').textContent = `仓库节点 ${cs.visible}/${cs.total}`; } });
+}
+function rebuildRouteLayer() {
+  if (layers.routes) { layers.routes.dispose(); layers.routes = null; }
+  const entries = [];
+  let vehNo = 0;
+  const whPos = {};
+  current.best.res.per.forEach(x => { whPos[x.w.id] = [x.w.lng, x.w.lat]; });
+  current.best.res.per.forEach(x => {
+    if (!x.pts.length) return;
+    const depot = [x.w.lng, x.w.lat];
+    x.r.trips.forEach((t, ti) => {
+      const st = x.r.tripStats[ti];
+      const color = VEH_COLORS[vehNo%VEH_COLORS.length];
+      const path = [depot].concat(t.map(p=>[p.lng,p.lat]));
+      if (P.require_return_to_wh) path.push(depot);
+      const line = new maptalks.LineString(path.map(toMap), {
+        arrowStyle:[2.1,2.8], arrowPlacement:'point', cursor:'pointer',
+        symbol:{ lineColor:color, lineWidth:5, lineOpacity:.85, lineJoin:'round' }
+      });
+      const html = `<h3>${esc(x.w.name)} · 趟${ti+1}</h3>
+        <div class="row"><span class="muted">停靠 / 体积</span><span>${t.length} 站 / ${st.vol.toFixed(1)} m³</span></div>
+        <div class="row"><span class="muted">里程 / 总时长</span><span>${(st.m/1000).toFixed(1)} km / ${(st.total_s/60).toFixed(0)} min</span></div>
+        <div class="row"><span class="muted">燃油成本</span><span>¥${(st.m/1000*x.r.ckm).toFixed(0)}</span></div>
+        <div class="note">顺序：${t.map(p=>esc(p.name.slice(0,8))).join(' → ')}${st.estLegs?'（含'+st.estLegs+'段估算）':''}</div>`;
+      line.on('click', () => onFeatureClick({ html }));
+      entries.push({ id:`rt-${vehNo}-line`, data:{vehNo}, overlay:line });
+      t.forEach((p, pi) => {
+        const mk = new maptalks.Marker(toMap([p.lng,p.lat]), { cursor:'pointer', zIndex:1, symbol:[
+          { markerType:'ellipse', markerFill:color, markerWidth:18, markerHeight:18, markerLineColor:'#fff', markerLineWidth:1.5 },
+          { textName:String(pi+1), textSize:10, textFill:'#fff', textWeight:'bold' }
+        ] });
+        const ph = `<h3>${esc(p.name)}</h3><div class="note">${esc(x.w.id)} 趟${ti+1} 第${pi+1}站 · ${p.qty}件 · ${p.vol.toFixed(1)}m³</div>`;
+        mk.on('click', () => onFeatureClick({ html:ph }));
+        entries.push({ id:`rt-${vehNo}-s${pi}`, data:{vehNo}, overlay:mk });
+      });
+      vehNo++;
+    });
+  });
+  layers.routes = createMapOverlayLayer({ map, id:'routes', zIndex:2, entries, expectedCount:entries.length,
+    onChange(cs){ $('cnt-routes').textContent = `趟线+站标 ${cs.visible}/${cs.total}`; } });
+  layers.routes.setVisible($('tg-routes').checked);
+}
+
+/* ================= 参数表 ================= */
+const PARAM_DEFS = [
+  ['load_volume_m3','车厢容积 m³','number'],
+  ['load_factor_limit','装载率上限','number'],
+  ['load_weight_kg','额定载重 kg','number'],
+  ['fuel_consumption_per_100km','油耗 L/100km','number'],
+  ['fuel_price_per_liter','油价 ¥/L','number'],
+  ['toll_cost_per_km','路桥 ¥/km','number'],
+  ['fixed_cost_per_day','车辆日固定 ¥','number'],
+  ['driver_cost_per_day','司机日成本 ¥','number'],
+  ['shift_hours','窗口 h','number'],
+  ['rest_minutes','午休 min','number'],
+  ['service_min_per_point','服务 min/点','number'],
+  ['first_load_min','首装 min','number'],
+  ['reload_min','补装 min','number'],
+  ['freight_compare_tolerance','决策容差','number'],
+  ['workdays_per_month','月运营天数','number'],
+];
+function buildParamGrid() {
+  const g = $('param-grid');
+  g.innerHTML = PARAM_DEFS.map(d =>
+    `<label for="pp-${d[0]}">${esc(d[1])}</label><input id="pp-${d[0]}" type="number" step="any" value="${P[d[0]]}">`).join('') +
+    `<label for="pp-allow_multi_trip">允许多趟</label><select id="pp-allow_multi_trip"><option value="1"${P.allow_multi_trip?' selected':''}>是</option><option value="0"${!P.allow_multi_trip?' selected':''}>否</option></select>` +
+    `<label for="pp-require_return_to_wh">需回仓</label><select id="pp-require_return_to_wh"><option value="1"${P.require_return_to_wh?' selected':''}>是</option><option value="0"${!P.require_return_to_wh?' selected':''}>否</option></select>`;
+  g.addEventListener('change', e => {
+    const id = e.target.id; if (!id || !id.startsWith('pp-')) return;
+    const k = id.slice(3);
+    if (k==='allow_multi_trip' || k==='require_return_to_wh') P[k] = e.target.value==='1';
+    else {
+      const v = Number(e.target.value);
+      if (!(v > 0) && k!=='toll_cost_per_km') { e.target.value = P[k]; return; }
+      P[k] = v;
+    }
+    if (k==='fuel_price_per_liter') P.fuel_price_mode = '测算当日市价(手填)';
+    recalc();
+  });
+  $('param-note').textContent = '所有参数改动即重算。油价当前为演示值待确认；填入实际市价后徽标消失。装载体积 = 容积 × 装载率上限为硬约束。';
+}
+
+/* ================= 上传 / 模板 / 导出 ================= */
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return [];
+  const split = line => {
+    const out = []; let cur = '', q = false;
+    for (let i=0;i<line.length;i++) {
+      const ch = line[i];
+      if (q) { if (ch === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur); return out;
+  };
+  const head = split(lines[0]).map(h=>h.trim());
+  return lines.slice(1).map(l => {
+    const vals = split(l); const o = {};
+    head.forEach((h,i) => o[h] = (vals[i]||'').trim());
+    return o;
+  });
+}
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const rows = parseCSV(String(reader.result));
+      if (!rows.length) { $('upload-status').textContent = '解析失败：空文件或格式不符'; return; }
+      orders = rows.map(r => Object.assign({ demo:false, zone:'U' }, r));
+      $('upload-status').textContent = `已加载 ${file.name}：${rows.length} 行（无坐标行将进入异常清单）`;
+      refreshLayersAndCalc();
+    } catch (e) { $('upload-status').textContent = '解析失败：' + e.message; }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function download(name, text) {
+  const blob = new Blob(['\uFEFF'+text], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function exportResult() {
+  if (!current) return;
+  const lines = ['type,wh,trip,seq,point_name,order_ids,qty,volume_m3,weight_kg,leg_km_cum,note'];
+  current.best.res.per.forEach(x => {
+    x.r.trips.forEach((t,ti) => {
+      t.forEach((p,pi) => {
+        lines.push(['route', x.w.id, 'T'+(ti+1), pi+1, '"'+p.name.replace(/"/g,'""')+'"',
+          '"'+p.order_ids.join(';')+'"', p.qty, p.vol.toFixed(2), p.wt.toFixed(1), '',
+          x.r.tripStats[ti].estLegs?'含估算段':'全实测'].join(','));
+      });
+    });
+  });
+  lines.push('');
+  lines.push('summary,decision,'+current.decision);
+  lines.push('summary,best_combo,'+current.best.label);
+  lines.push('summary,cost_base,'+current.base.res.cost.toFixed(0));
+  lines.push('summary,cost_best,'+current.best.res.cost.toFixed(0));
+  lines.push('summary,express_ref,'+current.expressDaily.toFixed(0));
+  lines.push('summary,fuel_price,'+P.fuel_price_per_liter+'(演示待确认)');
+  download('仓网决策结果_'+current.best.label+'.csv', lines.join('\n'));
+}
+function refreshLayersAndCalc() {
+  recalc();
+  if (layers.points) { layers.points.dispose(); }
+  if (layers.wh) { layers.wh.dispose(); }
+  layers.points = buildPoints();
+  layers.wh = buildWh();
+  layers.points.setVisible($('tg-points').checked);
+  layers.wh.setVisible($('tg-wh').checked);
+}
+
+/* ================= 初始化 ================= */
+function init() {
+  if (!window.maptalks || !window.gcoord) { fatal('地图组件未加载，请刷新页面后重试。'); return; }
+  try {
+    if (matchMedia('(max-width:760px)').matches) {
+      $('map-summary').hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = '展开汇总区';
+    }
+    const base = new maptalks.TileLayer('streets', {
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      crossOrigin:'anonymous', maxAvailableZoom:19, fadeAnimation:false
+    });
+    const notice = document.createElement('span');
+    notice.id = 'tile-notice'; notice.hidden = true; notice.setAttribute('role','status');
+    notice.textContent = '底图暂时无法加载，点位和方案仍可查看。';
+    let hasTile = false;
+    base.on('tileload', () => { hasTile = true; notice.hidden = true; });
+    base.on('tileerror', () => { if (!hasTile) notice.hidden = false; });
+    map = new maptalks.Map('map', {
+      center:toMap([117.21,31.76]), zoom:11, minZoom:3, maxZoom:19, maxPitch:60,
+      attribution:false, baseLayer:base
+    });
+    const credit = document.createElement('div');
+    credit.className = 'map-credit';
+    credit.innerHTML = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+    $('map').append(credit, notice);
+    HTMLTheme.bindMap(map);
+    MapTools.bind(map, {viewMode:base.options.renderer === 'gl' ? '3D' : '2D'});
+    buildParamGrid();
+    recalc();
+    layers.points = buildPoints();
+    layers.wh = buildWh();
+    map.on('click', ev => {
+      if (MapTools.isMeasuring(map) || overlayClickPending) return;
+      if (pickMode && (!ev.target || ev.target === map)) {
+        const ll = fromMap(ev.coordinate);
+        picked.push(ll.map(value => Number(value.toFixed(6))));
+        $('pick-status').textContent = `已点选 ${picked.length} 个候选仓（估算口径）。再点继续添加，或点「重算方案」。`;
+        refreshLayersAndCalc();
+        return;
+      }
+      if (!ev.target || ev.target === map) $('detail').hidden = true;
+    });
+    $('loading').style.display='none';
+  } catch (e) { fatal('初始化失败：'+(e&&e.message?e.message:'未知错误')); }
+}
+
+/* ================= 控件绑定 ================= */
+$('tg-points').addEventListener('change', e => layers.points.setVisible(e.target.checked));
+$('tg-wh').addEventListener('change', e => layers.wh.setVisible(e.target.checked));
+$('tg-routes').addEventListener('change', e => layers.routes.setVisible(e.target.checked));
+$('btn-recalc').addEventListener('click', refreshLayersAndCalc);
+$('btn-export').addEventListener('click', exportResult);
+$('btn-template').addEventListener('click', () => {
+  const head = 'order_id,ship_to_addr,city,district,lng,lat,volume_m3,weight_kg,order_time,promise_time,origin_wh_id,order_qty';
+  const demo = '92620261225001,合肥市经开区XX路XX号,合肥市,经开区,117.22,31.74,0.5,75,2026-12-25 09:30,2026-12-25 18:00,WH-SH,2';
+  download('daily_orders_模板.csv', head+'\n'+demo+'\n');
+});
+$('btn-demo').addEventListener('click', () => {
+  orders = DATA.orders.slice();
+  $('upload-status').textContent = '已恢复演示数据（34 客户 · 34 演示订单）';
+  refreshLayersAndCalc();
+});
+$('upzone').addEventListener('click', () => $('file-input').click());
+$('upzone').addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') $('file-input').click(); });
+$('upzone').addEventListener('dragover', e => { e.preventDefault(); $('upzone').classList.add('drag'); });
+$('upzone').addEventListener('dragleave', () => $('upzone').classList.remove('drag'));
+$('upzone').addEventListener('drop', e => {
+  e.preventDefault(); $('upzone').classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+$('file-input').addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); e.target.value=''; });
+$('btn-pick').addEventListener('click', () => {
+  pickMode = !pickMode;
+  $('btn-pick').classList.toggle('on', pickMode);
+  $('pick-status').textContent = pickMode ? '点选模式开启：在地图空白处点击添加候选仓。' : `点选模式关闭。已保留 ${picked.length} 个点选候选。`;
+});
+$('btn-clearpick').addEventListener('click', () => { picked = []; pickMode = false; $('btn-pick').classList.remove('on');
+  $('pick-status').textContent = '已清除全部点选候选。'; refreshLayersAndCalc(); });
+$('p-maxk').addEventListener('change', recalc);
+$('p-candsrc').addEventListener('change', refreshLayersAndCalc);
+$('route-table').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-trip]'); if (!tr || !current) return;
+  const idx = Number(tr.dataset.trip);
+  let n = 0;
+  for (const x of current.best.res.per) {
+    for (let ti=0;ti<x.r.trips.length;ti++) {
+      if (n === idx) {
+        const t = x.r.trips[ti];
+        const bounds = t.map(p=>[p.lng,p.lat]);
+        if (bounds.length) map.setCenterAndZoom(toMap(bounds[Math.floor(bounds.length/2)]), 13);
+        const st = x.r.tripStats[ti];
+        showDetail({ html:`<h3>${esc(x.w.name)} · 趟${ti+1}</h3>
+          <div class="row"><span class="muted">停靠/体积</span><span>${t.length}站 / ${st.vol.toFixed(1)}m³</span></div>
+          <div class="row"><span class="muted">里程/时长</span><span>${(st.m/1000).toFixed(1)}km / ${(st.total_s/60).toFixed(0)}min</span></div>
+          <div class="note">${t.map(p=>esc(p.name.slice(0,8))).join(' → ')}</div>` });
+        return;
+      }
+      n++;
+    }
+  }
+});
+$('btn-reset').addEventListener('click', () => {
+  P = Object.assign({}, DATA.defaults);
+  orders = DATA.orders.slice();
+  picked = []; pickMode = false;
+  $('p-maxk').value = '3'; $('p-candsrc').value = 'auto';
+  $('tg-points').checked = true; $('tg-wh').checked = true; $('tg-routes').checked = true;
+  $('upload-status').textContent = '当前：演示数据（34 客户 · 34 演示订单 · 96 件/日 · 100 m³）';
+  buildParamGrid();
+  refreshLayersAndCalc();
+  map.setCenterAndZoom(toMap([117.21,31.76]), 11);
+});
+const toggle = document.querySelector('[data-map-summary-toggle]');
+toggle.addEventListener('click', () => {
+  const aside = $('map-summary');
+  const open = aside.hidden;
+  aside.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.textContent = open ? '收起汇总区' : '展开汇总区';
+  requestAnimationFrame(() => { if (map) map.checkSize(); });
+});
+window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
+  clearTimeout(overlayClickTimer);
+  if (map) { MapTools.unbind(map); HTMLTheme.unbindMap(map); map.remove(); }
+});
+init();
+})();
+</script>
+</body>
+</html>
